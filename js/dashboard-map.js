@@ -18,6 +18,13 @@
  * the pipes: bone to GitHub, orange to Cloudflare, blue to Apple. The chips at the top
  * switch a layer off.
  *
+ * Ori, 2026-11-28, later: "add the models we work with", and "when a cube is clicked it sends
+ * out branches that show the components connected to it". So the models are a fifth layer on
+ * the right (ledger/map/parts.md, kind model; lime is a clear licence, gold one to watch, pink
+ * one that moved upstream, from map/models.md and contracts/models.mjs). A clicked step opens
+ * into a ring of what it is built from; a clicked model lights a pipe to every step that
+ * uses it.
+ *
  * No library: cubes are eight points turned and projected onto a 2D canvas, drawn far to
  * near. That is all this picture needs, and the dashboard stays without a dependency.
  */
@@ -30,7 +37,9 @@
   const ICON = { mac: 'laptop', win: 'monitor', ios: 'phone', android: 'android', creem: 'card', 'app store': 'bag', 'google play': 'play', plan: 'coin',
     'product and code': 'code', design: 'pen', marketing: 'horn', sales: 'tag', users: 'people', legal: 'scales', finance: 'dollar' };
   const OWNER = { github: BONE, cloudflare: ORANGE, ori: LIME, apple: BLUE };
-  const LAYERS = [['product', 'Product'], ['people', 'People'], ['money', 'Money'], ['servers', 'Servers']];
+  const LAYERS = [['product', 'Product'], ['people', 'People'], ['money', 'Money'], ['servers', 'Servers'], ['models', 'Models']];
+  const PICON = { model: 'net', own: 'code', system: 'gear', runtime: 'stack', service: 'cloud' };
+  const riskCol = (p) => (p.moved ? PINK : p.risk === 'ok' ? LIME : p.risk === 'watch' ? GOLD : PINK);
   const PKEY = { mac: 'mac', windows: 'win', iphone: 'ios', android: 'android' };
   const PNAME = { mac: 'macOS', win: 'Windows', ios: 'iPhone', android: 'Android' };
   const WORD = { done: 'there', todo: 'missing', ask: 'not checked', na: 'not needed' };
@@ -80,12 +89,12 @@
     return CSS + `<div class="sm" id="sm-root"><canvas></canvas><div class="sm-layers">${LAYERS.map(([k, l]) => `<button data-layer="${k}">${l}</button>`).join('')}</div><div class="sm-tip"></div><div class="sm-panel"></div>
       <div class="sm-key"><span><i style="background:#c8f23a"></i>there</span><span><i style="background:#ff5c8a"></i>missing</span>
       <span><i style="border:2px solid #ff5c8a"></i>not checked</span><span><i style="border:2px dashed rgba(243,237,220,.7)"></i>empty seat</span>
-      <span><i style="background:#f3eddc"></i>GitHub</span><span><i style="background:#f6821f"></i>Cloudflare</span><span><i style="background:#6ec8ff"></i>Apple</span>
+      <span><i style="background:#ffc857"></i>licence to watch</span><span><i style="background:#f3eddc"></i>GitHub</span><span><i style="background:#f6821f"></i>Cloudflare</span><span><i style="background:#6ec8ff"></i>Apple</span>
       <span>drag to turn · scroll to zoom · click anything</span></div></div>`;
   }
 
   /* ── the scene: a flat list of cubes and pipes in world units ─────────────── */
-  function build(v) {
+  function build(v, owed) {
     const cubes = [], pipes = [], m = v.map || {};
     let S_wires = [];
     const teamTouch = [], named = {};
@@ -187,9 +196,21 @@
     const find = (k) => byKey[k] || srv[k] || chanCube[String(k).toLowerCase()] || named[String(k).toLowerCase()];
     for (const [cube, k] of teamTouch) { const to = find(k); if (to) { pipe(cube, to, BONE, 0.6, 'people'); (cube.touch = cube.touch || []).push(to.name); } }
     const what = Object.fromEntries((m.glossary || []).map((g) => [String(g.name).toLowerCase(), g.what]));
-    for (const c of cubes) c.what = what[c.name.toLowerCase()] || '';
     for (const id in parts) parts[id].what = what[String(parts[id].name).toLowerCase()] || '';
-    return { cubes, pipes, parts, steps, wires: S_wires };
+
+    /* the models, on the right: one token each. Where it lives and the revision last looked
+       at come from map/models.md; "moved" is an owed line contracts/models.mjs wrote. */
+    const models = {};
+    for (const r of m.models || []) {
+      (models[r.part] = models[r.part] || []).push(r);
+      if ((owed || []).some((o) => String(o.text).startsWith('Model ' + r.id + ':')) && parts[r.part]) parts[r.part].moved = true;
+    }
+    Object.values(parts).filter((p) => p.kind === 'model').forEach((p, i) => {
+      add({ kind: 'part', key: 'part:' + p.id, name: String(p.name).split(' ')[0], sub: p.moved ? 'moved upstream' : '', x: 11.5 + (i % 2) * 4.4, y: 0, z: -3 + Math.floor(i / 2) * 4, s: 1.5,
+        c: riskCol(p), wire: p.risk === '?', label: true, data: p, icon: PICON.model, layer: 'models' });
+    });
+    for (const c of cubes) c.what = c.kind === 'part' ? c.data.what : what[c.name.toLowerCase()] || '';
+    return { cubes, pipes, parts, steps, wires: S_wires, models };
   }
 
   /* ── the panel: what the clicked cube is, as chips and dots ───────────────── */
@@ -233,6 +254,16 @@
       return `${x}<h3>${esc(c.name)}</h3><p class="sm-sub">${esc(c.sub)} live on the site</p>${W}${c.data.rows.map((r) =>
         `<div class="sm-row" title="${esc(r.note || '')}">${esc(r.page)}<em style="color:${/^done/.test(r.status) ? '#c8f23a' : '#ff5c8a'}">${/^done/.test(r.status) ? 'live' : /^todo/.test(r.status) ? 'missing' : 'not checked'}</em></div>`).join('')}`;
     }
+    if (c.kind === 'part') {
+      const p = c.data, used = S.steps.filter((s) => s.from.includes(p.id));
+      const risk = p.risk === 'ok' ? 'clear' : p.risk === 'watch' ? 'to watch' : 'not checked';
+      return `${x}<h3>${esc(p.name)}</h3><p class="sm-sub">${esc(p.kind)} · ${esc(p.licence || '')}</p>${p.what ? `<p class="sm-what">${esc(p.what)}</p>` : ''}
+        ${p.moved ? '<div class="sm-row" style="color:#ff5c8a">Moved upstream<em style="color:#ff5c8a">look at it</em></div>' : ''}
+        <div class="sm-row">Licence<em style="color:${p.risk === 'ok' ? '#c8f23a' : '#ffc857'}">${risk}</em></div>
+        ${(S.models[p.id] || []).map((r) => `<div class="sm-row" title="${esc(r.note || '')}">${esc(r.source.replace(/^hf:/, 'Hugging Face: ').replace(/^gh:/, 'GitHub: '))}<em>${esc(r.seen)} · ${esc(r.checked)}</em></div>`).join('')}
+        ${used.length ? `<div class="sm-row">Used in<em style="text-align:right">${esc(used.map((s) => s.name).join(', '))}</em></div>` : ''}
+        ${p.note ? `<p class="sm-note">${esc(p.note)}</p>` : ''}${p.kind === 'model' && !(S.models[p.id] || []).length ? '<p class="sm-note">Nobody watches this one for changes (ledger/map/models.md).</p>' : ''}`;
+    }
     const t = c.data, open = /^open$/i.test(t.seat);
     const pages = (v.pages || []).filter((r) => /^(todo|\?)/.test(r.status)).length, videos = (v.videos || []).filter((r) => /^(todo|\?)/.test(r.status)).length;
     return `${x}<h3>${esc(t.team)}</h3><p class="sm-sub">${open ? 'empty seat: Ori does it today' : esc(t.seat)}</p>${W}
@@ -250,10 +281,11 @@
     if (!root || !d || !d.ledger) return;
     const v = (d.ledger.verticals || []).find((x) => x.id === 'audioctor') || (d.ledger.verticals || [])[0];
     if (!v) return;
-    const S = build(v), cv = root.querySelector('canvas'), ctx = cv.getContext('2d');
+    const S = build(v, d.ledger.owed), cv = root.querySelector('canvas'), ctx = cv.getContext('2d');
     const tip = root.querySelector('.sm-tip'), panel = root.querySelector('.sm-panel');
     let yaw = -0.55, pitch = 0.5, zoom = 1, W = 0, H = 0, sel = null, hover = null, auto = true, raf = 0;
-    const CENTER = [-4, 1.6, 4.5];
+    const CENTER = [-2.2, 0.9, 4.5];
+    let fan = [], fanPipes = [];                        /* what the clicked thing sent out */
     const off = {};                                     /* layers switched off */
     let tick = 0;
     const rot = (x, y, z) => {
@@ -263,8 +295,8 @@
     };
     const proj = (x, y, z) => {
       const [a, b, c] = rot(x - CENTER[0], y - CENTER[1], z - CENTER[2]);
-      const k = (Math.min(W, H * 1.6) / 46) * zoom * (40 / (40 + c));
-      return [W / 2 + a * k, H / 2 - b * k, c, k];
+      const k = (Math.min(W, H * 1.6) / 50) * zoom * (40 / (40 + c));
+      return [W / 2 + a * k, H * 0.43 - b * k, c, k];
     };
     function size() {
       const r = root.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -306,6 +338,8 @@
         db: () => { E(0, -0.45, 0.52, 0.2); L(-0.52, -0.45, -0.52, 0.45); L(0.52, -0.45, 0.52, 0.45); E(0, 0.45, 0.52, 0.2, 0, Math.PI); E(0, 0, 0.52, 0.2, 0, Math.PI); },
         bucket: () => { E(0, -0.4, 0.58, 0.18); L(-0.58, -0.4, -0.4, 0.55); L(0.58, -0.4, 0.4, 0.55); E(0, 0.55, 0.4, 0.13, 0, Math.PI); },
         page: () => { P(-0.48, -0.68, 0.2, -0.68, 0.5, -0.38, 0.5, 0.68, -0.48, 0.68); L(-0.22, -0.1, 0.24, -0.1); L(-0.22, 0.2, 0.24, 0.2); L(-0.22, 0.48, 0.08, 0.48); },
+        net: () => { ctx.beginPath(); [0, -0.8, 0.2, -0.2, 0.8, 0, 0.2, 0.2, 0, 0.8, -0.2, 0.2, -0.8, 0, -0.2, -0.2].forEach((q, i, all) => { if (i % 2) return; (i ? ctx.lineTo(X(q), Y(all[i + 1])) : ctx.moveTo(X(q), Y(all[i + 1]))); }); ctx.closePath(); ctx.fill(); },
+        stack: () => { P(-0.65, -0.3, 0, -0.62, 0.65, -0.3, 0, 0.02); L(-0.65, 0.05, 0, 0.37, 0.65, 0.05); L(-0.65, 0.38, 0, 0.7, 0.65, 0.38); },
         box: () => { P(-0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, 0.5); },
       };
       (G[name] || G.box)();
@@ -376,8 +410,12 @@
       ctx.clearRect(0, 0, W, H);
       tick++;
       for (const c of S.cubes) if (off[c.layer]) c.sr = 0;
-      const items = S.cubes.filter((c) => !off[c.layer]).map((c) => ({ c, z: proj(c.x, c.y, c.z)[2] }))
-        .concat(S.pipes.filter((p) => !off[p.layer] && !off[p.a.layer] && !off[p.b.layer]).map((p) => ({ p, z: (proj(p.a.x, p.a.y, p.a.z)[2] + proj(p.b.x, p.b.y, p.b.z)[2]) / 2 + 0.01 })));
+      for (const f of fan) {                            /* a branch grows out of its cube: it moves, it does not fade */
+        const t = Math.min(1, (tick - f.born) / 18), e = 1 - (1 - t) * (1 - t) * (1 - t);
+        f.x = f.from.x + (f.tx - f.from.x) * e; f.y = f.from.y + (f.ty - f.from.y) * e; f.z = f.from.z + (f.tz - f.from.z) * e;
+      }
+      const items = S.cubes.concat(fan).filter((c) => !off[c.layer]).map((c) => ({ c, z: proj(c.x, c.y, c.z)[2] }))
+        .concat(S.pipes.concat(fanPipes).filter((p) => !off[p.layer] && !off[p.a.layer] && !off[p.b.layer]).map((p) => ({ p, z: (proj(p.a.x, p.a.y, p.a.z)[2] + proj(p.b.x, p.b.y, p.b.z)[2]) / 2 + 0.01 })));
       items.sort((a, b) => b.z - a.z);
       for (const it of items) {
         if (it.c) { drawCube(it.c); continue; }
@@ -396,10 +434,32 @@
     const pick = (e) => {
       const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       let best = null;
-      for (const c of S.cubes) if (c.sr && !off[c.layer] && Math.hypot(c.sx - x, c.sy - y) < Math.max(9, c.sr) && (!best || c.depth < best.depth)) best = c;
+      for (const c of S.cubes.concat(fan)) if (c.sr && !off[c.layer] && Math.hypot(c.sx - x, c.sy - y) < Math.max(9, c.sr) && (!best || c.depth < best.depth)) best = c;
       return best;
     };
+    /* A step opens into a ring of what it is built from, standing over it. A model lights
+       a pipe to every step, on every platform, that uses it. */
+    function spread(c) {
+      fan = []; fanPipes = [];
+      if (!c) return;
+      if (c.kind === 'step') {
+        const ids = c.data.step.from, n = ids.length, R = n === 1 ? 0 : n === 2 ? 1.4 : 2.3;
+        ids.forEach((id, i) => {
+          const p = S.parts[id] || { id, name: id, kind: 'own', risk: '?', licence: '?' }, a = (i / n) * Math.PI * 2 + 0.6;
+          const sat = { kind: 'part', key: 'fan:' + id, fan: true, from: c, born: tick, name: String(p.name).replace(/ \(.*\)$/, ''), icon: PICON[p.kind] || 'box', c: riskCol(p), wire: p.risk === '?',
+            label: true, layer: c.layer, data: p, what: p.what, s: 1.15, x: c.x, y: c.y, z: c.z, tx: c.x + Math.cos(a) * R, ty: c.y + 3.4, tz: c.z + Math.sin(a) * R };
+          fan.push(sat); fanPipes.push({ a: c, b: sat, col: sat.c, w: 1.4, layer: c.layer });
+        });
+      } else if (c.kind === 'part') {
+        for (const k of S.cubes) if (k.kind === 'step' && k.data.step.from.includes(c.data.id)) fanPipes.push({ a: c, b: k, col: c.c, w: 1.3, layer: 'models', flow: true });
+      }
+    }
     function select(c) {
+      if (c && c.fan) {                                 /* a branch: go to the model itself when it is on the map */
+        const real = S.cubes.find((k) => k.key === 'part:' + c.data.id);
+        if (real && !off.models) c = real;
+      }
+      if (!(c && c.fan)) spread(c);
       sel = c;
       if (!c) { panel.style.display = 'none'; return; }
       panel.innerHTML = panelHtml(c, S, v); panel.style.display = 'block';
