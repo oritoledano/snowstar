@@ -32,6 +32,12 @@
  * on one floor: the role stands at the back, each area is a desk, a click or an arrow key
  * walks you in.
  *
+ * Ori, 2026-11-29, later: "let me add notes and ideas, put them on the map and tie each to a
+ * cube". So every panel ends with what was written about that thing and a box to write more
+ * (the Worker's /api/ops/notes keeps them in D1, shared/ledger.js). A thing with notes wears
+ * a small white count, and Notes at the top lists them all; a line there takes you to its
+ * thing. A note is marked done, never deleted.
+ *
  * No library: cubes are eight points turned and projected onto a 2D canvas, drawn far to
  * near. That is all this picture needs, and the dashboard stays without a dependency.
  */
@@ -95,6 +101,19 @@
     .sm-note{font-size:12px;color:rgba(243,237,220,.55);margin:10px 0 0}
     .sm-kinds{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:rgba(243,237,220,.55);margin-top:12px}
     .sm-kinds i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+    .sm-notes{margin-top:16px;padding-top:12px;border-top:1px solid rgba(243,237,220,.14)}
+    .sm-notes h4{margin:0 0 8px;font-size:13px;color:rgba(243,237,220,.7);font-weight:700}
+    .sm-n{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.4;padding:8px 10px;margin:0 0 6px;background:#0b0a08;border-radius:10px;border-left:3px solid #f3eddc}
+    .sm-n.idea{border-left-color:#ffc857}
+    .sm-n span{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
+    .sm-n small{display:block;font-size:12px;color:rgba(243,237,220,.55)}
+    .sm-n[data-go]{cursor:pointer}
+    .sm-n button{flex:none;background:none;border:1px solid rgba(243,237,220,.3);color:#f3eddc;border-radius:6px;width:24px;height:24px;cursor:pointer;font-size:13px;line-height:1;padding:0}
+    .sm-notes textarea{width:100%;box-sizing:border-box;min-height:64px;background:#0b0a08;color:#f3eddc;border:1px solid rgba(243,237,220,.25);border-radius:10px;padding:8px 10px;font:13px/1.4 system-ui,sans-serif;resize:vertical}
+    .sm-nb{display:flex;gap:6px;margin-top:6px}
+    .sm-nb button{flex:1;border:0;border-radius:999px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer;background:#f3eddc;color:#0b0a08}
+    .sm-nb button[data-add=idea]{background:#ffc857}
+    .sm-top button.sm-all{background:#181713;color:#f3eddc;box-shadow:inset 0 0 0 1px rgba(243,237,220,.35);margin-left:auto}
     @media (max-width:760px){.sm-panel{left:14px;right:14px;width:auto;top:auto;bottom:44px;max-height:50%}}
   </style>`;
   const rgb = (c, k) => `rgb(${c.map((x) => Math.round(Math.min(255, x * k))).join(',')})`;
@@ -105,7 +124,7 @@
       return CSS + `<div class="sm" style="height:auto;min-height:0;padding:22px">Nothing has been sent yet. Run <code>contracts/push.sh</code> from the SNOWSTAR folder.</div>`;
     }
     return CSS + `<div class="sm" id="sm-root" tabindex="0"><canvas></canvas><div class="sm-top"><div class="sm-view"><button data-view="map" class="on">Map</button><button data-view="office">Office</button></div>
-      <div class="sm-layers">${LAYERS.map(([k, l]) => `<button data-layer="${k}">${l}</button>`).join('')}</div><div class="sm-rooms"></div></div><div class="sm-tip"></div><div class="sm-panel"></div>
+      <div class="sm-layers">${LAYERS.map(([k, l]) => `<button data-layer="${k}">${l}</button>`).join('')}</div><div class="sm-rooms"></div><button class="sm-all">Notes</button></div><div class="sm-tip"></div><div class="sm-panel"></div>
       <div class="sm-key"><span><i style="background:#c8f23a"></i>there</span><span><i style="background:#ff5c8a"></i>missing</span>
       <span><i style="border:2px solid #ff5c8a"></i>not checked</span><span><i style="border:2px dashed rgba(243,237,220,.7)"></i>empty seat</span>
       <span><i style="background:#ffc857"></i>licence to watch</span><span><i style="background:#f3eddc"></i>GitHub</span><span><i style="background:#f6821f"></i>Cloudflare</span><span><i style="background:#6ec8ff"></i>Apple</span>
@@ -500,6 +519,13 @@
       }
       for (const it of items) if (it.c && it.c.icon) drawLabel(it.c);
       if (mode === 'office') names(items);
+      for (const it of items) {                          /* a white count on what has notes */
+        const c = it.c, n = c && counts[noteKey(c)];
+        if (!n || !c.sr) continue;
+        const x = c.sx + c.sr * 0.72, y = c.sy - c.sr * 0.72;
+        ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#0b0a08'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#0b0a08'; ctx.font = '800 12px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n > 9 ? '9+' : n, x, y + 0.5);
+      }
       raf = requestAnimationFrame(frame);
     }
     /* the floor of the office: the corridor, then each room with its back and side walls.
@@ -593,9 +619,54 @@
       if (!(c && c.fan)) spread(c);
       sel = c;
       if (!c) { panel.style.display = 'none'; return; }
-      panel.innerHTML = panelHtml(c, S, v); panel.style.display = 'block';
-      panel.querySelector('.sm-x').onclick = () => select(null);
+      show();
     }
+    /* the notes: what was written about the thing in the panel, and a box to write more */
+    let notes = [], counts = {}, notesSay = '';
+    const noteKey = (c) => (c.fan ? 'part:' + c.data.id : c.key);
+    const ask = (body) => fetch('/api/ops/notes', body ? { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'same-origin' }).then((r) => r.json());
+    const one = (n, go) => `<div class="sm-n ${n.kind === 'idea' ? 'idea' : ''}"${go ? ` data-go="${esc(n.cube)}"` : ''}><span dir="auto">${go ? `<small>${n.kind === 'idea' ? 'Idea' : 'Note'} · ${esc(n.name)}</small>` : ''}${esc(n.text)}</span><button data-done="${n.id}" title="Done" aria-label="Done">✓</button></div>`;
+    function recount() {
+      counts = {}; for (const n of notes) counts[n.cube] = (counts[n.cube] || 0) + 1;
+      root.querySelector('.sm-all').textContent = 'Notes' + (notes.length ? ' ' + notes.length : '');
+    }
+    function wire() {
+      panel.querySelector('.sm-x').onclick = () => select(null);
+      panel.querySelectorAll('[data-done]').forEach((b) => { b.onclick = (e) => {
+        e.stopPropagation();
+        const id = Number(b.dataset.done);
+        ask({ done: id }).then((r) => { if (!r.ok) return; notes = notes.filter((n) => n.id !== id); recount(); sel ? show() : all(); });
+      }; });
+      panel.querySelectorAll('[data-add]').forEach((b) => { b.onclick = () => {
+        const box = panel.querySelector('textarea'), text = box.value.trim(), say = panel.querySelector('.sm-nerr');
+        if (!text) { box.focus(); return; }
+        ask({ cube: noteKey(sel), name: sel.kind === 'step' ? sel.data.step.name : sel.kind === 'team' ? sel.data.team : sel.name, kind: b.dataset.add, text })
+          .then((r) => { if (!r.ok) { say.textContent = r.missing ? 'Notes are not switched on yet: the table is missing.' : 'Not saved. ' + (r.error || ''); return; } notes.unshift(r.note); recount(); show(); })
+          .catch(() => { say.textContent = 'Not saved: the server did not answer.'; });
+      }; });
+      panel.querySelectorAll('[data-go]').forEach((el) => { el.onclick = () => {
+        const key = el.dataset.go, here = scene().cubes.find((c) => c.key === key);
+        if (!here) view(mode === 'office' ? 'map' : 'office');
+        const c = scene().cubes.find((k) => k.key === key);
+        if (c) { delete hid[c.layer]; root.querySelectorAll('.sm-layers button').forEach((b) => b.classList.toggle('off', !!hid[b.dataset.layer])); select(c); }
+      }; });
+    }
+    function show() {
+      const mine = notes.filter((n) => n.cube === noteKey(sel));
+      panel.innerHTML = panelHtml(sel, S, v) + `<div class="sm-notes"><h4>Notes and ideas</h4>${mine.map((n) => one(n)).join('')}
+        <textarea dir="auto" placeholder="Write a note or an idea about this"></textarea>
+        <div class="sm-nb"><button data-add="note">Add note</button><button data-add="idea">Add idea</button></div><p class="sm-note sm-nerr">${esc(notesSay)}</p></div>`;
+      panel.style.display = 'block'; wire();
+    }
+    function all() {                                    /* every open note, newest first; a line takes you to its thing */
+      spread(null); sel = null;
+      panel.innerHTML = `<button class="sm-x" aria-label="Close">×</button><h3>Notes and ideas</h3><p class="sm-sub">${notes.length ? notes.length + ' open. Click one to go to its thing.' : 'None yet. Click anything on the map and write one.'}</p>
+        ${notes.map((n) => one(n, true)).join('')}<p class="sm-note">${esc(notesSay)}</p>`;
+      panel.style.display = 'block'; wire();
+    }
+    root.querySelector('.sm-all').onclick = all;
+    ask().then((r) => { notes = r.notes || []; notesSay = r.missing ? 'Notes are not switched on yet: the table is missing.' : ''; recount(); if (sel) show(); })
+      .catch(() => { notesSay = 'Notes could not be read.'; });
     let down = null;
     cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, yaw, pitch, moved: false }; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); auto = false; });
     cv.addEventListener('pointermove', (e) => {
@@ -627,7 +698,7 @@
       if (room) select(room.boss); else { select(null); enter(null); }
     }; });
     root.addEventListener('keydown', (e) => {
-      if (mode !== 'office') return;
+      if (mode !== 'office' || /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;
       const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
       if (e.key === 'Escape') { select(null); enter(null); return; }
       if (!d) return;
