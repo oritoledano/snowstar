@@ -208,6 +208,12 @@
       }
     });
 
+    /* the films Marketing has to make (videos.md): a second, finer lane beside its areas */
+    if (teamCube.Marketing) (v.videos || []).forEach((r, j) => {
+      const st = stateOf(r.status), mk = teamCube.Marketing;
+      add({ kind: 'video', key: 'video:' + r.video, name: r.video, x: mk.x + 1.15, y: mk.y - 0.5, z: mk.z + 2 + j * 0.62, s: 0.4, c: col(st), wire: st === 'ask', data: r, layer: 'people' });
+    });
+
     /* servers, on the left: a column per owner (Ori's Mac, GitHub, Cloudflare), and what
        travels between them. A wire may also end at a platform or at a place that sells. */
     const srv = {}, tiers = {};
@@ -273,6 +279,11 @@
         oc.push({ kind: 'area', key: 'area:' + t.team + ':' + a.area, name: a.area, x: cx + (q - (cnt - 1) / 2) * (cnt < 3 ? 3.9 : 1.9), y: 0.32, z: row * (5.2 - r * 2.1), s: 0.64,
           c: col(st), wire: st === 'ask', label: true, quiet: true, low: q % 2, data: { area: a, team: t }, layer: 'office', room });
       });
+      if (t.team === 'Marketing') (v.videos || []).forEach((r, j, all) => {   /* the films, on two shelves along the back wall */
+        const per = Math.ceil(all.length / 2), st = stateOf(r.status);
+        oc.push({ kind: 'video', key: 'video:' + r.video, name: r.video, x: cx - 3.5 + (j % per) * (7 / Math.max(1, per - 1)), y: 0.28 + Math.floor(j / per) * 0.62, z: row * 8.3, s: 0.42,
+          c: col(st), wire: st === 'ask', data: r, layer: 'office', room });
+      });
       rooms.push(room);
     });
     const you = { kind: 'you', key: 'you', name: 'You', x: 0, y: 0.45, z: 0, s: 0.9, c: LIME, icon: 'person', label: true, layer: 'office', path: [] };
@@ -330,6 +341,12 @@
         ${(S.models[p.id] || []).map((r) => `<div class="sm-row" title="${esc(r.note || '')}">${esc(r.source.replace(/^hf:/, 'Hugging Face: ').replace(/^gh:/, 'GitHub: '))}<em>${esc(r.seen)} · ${esc(r.checked)}</em></div>`).join('')}
         ${used.length ? `<div class="sm-row">Used in<em style="text-align:right">${esc(used.map((s) => s.name).join(', '))}</em></div>` : ''}
         ${p.note ? `<p class="sm-note">${esc(p.note)}</p>` : ''}${p.kind === 'model' && !(S.models[p.id] || []).length ? '<p class="sm-note">Nobody watches this one for changes (ledger/map/models.md).</p>' : ''}`;
+    }
+    if (c.kind === 'video') {
+      const r = c.data, st = stateOf(r.status);
+      return `${x}<h3>${esc(r.video)}</h3><p class="sm-sub">a film Marketing has to make · ${esc(r.group)}</p>
+        <div class="sm-row">Today<em style="color:${st === 'done' ? '#c8f23a' : '#ff5c8a'}">${st === 'done' ? 'posted' : st === 'todo' ? 'to make' : 'not checked'}</em></div>
+        ${r.note ? `<p class="sm-note">${esc(r.note)}</p>` : ''}`;
     }
     if (c.kind === 'area') {
       const a = c.data.area, t = c.data.team, st = stateOf(a.status);
@@ -679,7 +696,7 @@
       hover = pick(e);
       if (hover) {
         const r = root.getBoundingClientRect();
-        tip.textContent = hover.name + (hover.kind === 'step' ? ' · ' + PNAME[hover.data.platform] : hover.kind === 'area' ? ' · ' + hover.data.team.team : '');
+        tip.textContent = hover.name + (hover.kind === 'step' ? ' · ' + PNAME[hover.data.platform] : hover.kind === 'area' ? ' · ' + hover.data.team.team : hover.kind === 'video' ? ' · film' : '');
         tip.style.display = 'block'; tip.style.left = Math.min(r.width - 180, e.clientX - r.left + 14) + 'px'; tip.style.top = (e.clientY - r.top + 14) + 'px';
       } else tip.style.display = 'none';
       cv.style.cursor = hover ? 'pointer' : '';
