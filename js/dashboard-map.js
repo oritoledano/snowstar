@@ -25,6 +25,13 @@
  * into a ring of what it is built from; a clicked model lights a pipe to every step that
  * uses it.
  *
+ * Ori, 2026-11-29: "give the map room", "another view, a virtual office you can move in, a
+ * room per department and which role answers for each area", and a Biz Dev team with the
+ * model work under it. So everything stands further apart; each team has its areas behind it
+ * (ledger/map/areas.md), like a platform has its steps; and Office is the same teams as rooms
+ * on one floor: the role stands at the back, each area is a desk, a click or an arrow key
+ * walks you in.
+ *
  * No library: cubes are eight points turned and projected onto a 2D canvas, drawn far to
  * near. That is all this picture needs, and the dashboard stays without a dependency.
  */
@@ -35,13 +42,14 @@
   const list = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
   const LIME = [200, 242, 58], PINK = [255, 92, 138], BONE = [243, 237, 220], BLUE = [110, 200, 255], GOLD = [255, 200, 87], ORANGE = [246, 130, 31];
   const ICON = { mac: 'laptop', win: 'monitor', ios: 'phone', android: 'android', creem: 'card', 'app store': 'bag', 'google play': 'play', plan: 'coin',
-    'product and code': 'code', design: 'pen', marketing: 'horn', sales: 'tag', users: 'people', legal: 'scales', finance: 'dollar' };
+    'product and code': 'code', design: 'pen', marketing: 'horn', sales: 'tag', users: 'people', legal: 'scales', finance: 'dollar', 'biz dev': 'chart' };
   const OWNER = { github: BONE, cloudflare: ORANGE, ori: LIME, apple: BLUE };
   const LAYERS = [['product', 'Product'], ['people', 'People'], ['money', 'Money'], ['servers', 'Servers'], ['models', 'Models']];
   const PICON = { model: 'net', own: 'code', system: 'gear', runtime: 'stack', service: 'cloud' };
   const riskCol = (p) => (p.moved ? PINK : p.risk === 'ok' ? LIME : p.risk === 'watch' ? GOLD : PINK);
   const PKEY = { mac: 'mac', windows: 'win', iphone: 'ios', android: 'android' };
   const PNAME = { mac: 'macOS', win: 'Windows', ios: 'iPhone', android: 'Android' };
+  const AWORD = { done: 'running', todo: 'not started', ask: 'not checked', na: 'not needed' };
   const WORD = { done: 'there', todo: 'missing', ask: 'not checked', na: 'not needed' };
   const KIND = { model: PINK, own: LIME, system: BLUE, runtime: BONE, service: GOLD };
 
@@ -51,11 +59,21 @@
     .sm canvas.drag{cursor:grabbing}
     .sm-key{position:absolute;left:16px;bottom:14px;display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:rgba(243,237,220,.6);pointer-events:none}
     .sm-key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;box-sizing:border-box}
-    .sm-layers{position:absolute;left:14px;top:14px;display:flex;gap:6px;flex-wrap:wrap}
-    .sm-layers button{background:#c8f23a;color:#1d2a00;border:0;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
-    .sm-layers button.off{background:#181713;color:rgba(243,237,220,.55);box-shadow:inset 0 0 0 1px rgba(243,237,220,.2)}
+    .sm-top{position:absolute;left:14px;top:14px;right:14px;display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;pointer-events:none}
+    .sm-top>*{pointer-events:auto}
+    .sm-layers,.sm-rooms,.sm-view{display:flex;gap:6px;flex-wrap:wrap}
+    .sm-rooms{display:none}
+    .sm.office .sm-rooms{display:flex}.sm.office .sm-layers{display:none}
+    .sm:focus{outline:none}
+    .sm-top button{background:#c8f23a;color:#1d2a00;border:0;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+    .sm-top button.off{background:#181713;color:rgba(243,237,220,.55);box-shadow:inset 0 0 0 1px rgba(243,237,220,.2)}
+    .sm-view{background:#181713;border-radius:999px;padding:3px;gap:2px;box-shadow:inset 0 0 0 1px rgba(243,237,220,.2)}
+    .sm-view button{background:none;color:rgba(243,237,220,.7);padding:5px 14px}
+    .sm-view button.on{background:#f3eddc;color:#0b0a08}
+    .sm-rooms button{background:#181713;color:rgba(243,237,220,.8);box-shadow:inset 0 0 0 1px rgba(243,237,220,.2)}
+    .sm-rooms button.on{background:#c8f23a;color:#1d2a00;box-shadow:none}
     .sm-tip{position:absolute;pointer-events:none;background:#181713;border:1px solid rgba(243,237,220,.25);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:600;white-space:nowrap;display:none}
-    .sm-panel{position:absolute;top:14px;right:14px;width:270px;max-height:calc(100% - 28px);overflow:auto;background:rgba(24,23,19,.94);border:1px solid rgba(243,237,220,.14);border-radius:14px;padding:16px;display:none}
+    .sm-panel{position:absolute;top:58px;right:14px;width:270px;max-height:calc(100% - 110px);overflow:auto;background:rgba(24,23,19,.94);border:1px solid rgba(243,237,220,.14);border-radius:14px;padding:16px;display:none}
     .sm-panel h3{margin:0 0 4px;font-size:17px;color:#f3eddc}
     .sm-panel .sm-sub{font-size:12px;color:rgba(243,237,220,.55);margin:0 0 12px}
     .sm-x{position:absolute;top:8px;right:10px;background:none;border:0;color:rgba(243,237,220,.6);font-size:20px;cursor:pointer;line-height:1}
@@ -86,11 +104,12 @@
     if (!d || !d.ledger) {
       return CSS + `<div class="sm" style="height:auto;min-height:0;padding:22px">Nothing has been sent yet. Run <code>contracts/push.sh</code> from the SNOWSTAR folder.</div>`;
     }
-    return CSS + `<div class="sm" id="sm-root"><canvas></canvas><div class="sm-layers">${LAYERS.map(([k, l]) => `<button data-layer="${k}">${l}</button>`).join('')}</div><div class="sm-tip"></div><div class="sm-panel"></div>
+    return CSS + `<div class="sm" id="sm-root" tabindex="0"><canvas></canvas><div class="sm-top"><div class="sm-view"><button data-view="map" class="on">Map</button><button data-view="office">Office</button></div>
+      <div class="sm-layers">${LAYERS.map(([k, l]) => `<button data-layer="${k}">${l}</button>`).join('')}</div><div class="sm-rooms"></div></div><div class="sm-tip"></div><div class="sm-panel"></div>
       <div class="sm-key"><span><i style="background:#c8f23a"></i>there</span><span><i style="background:#ff5c8a"></i>missing</span>
       <span><i style="border:2px solid #ff5c8a"></i>not checked</span><span><i style="border:2px dashed rgba(243,237,220,.7)"></i>empty seat</span>
       <span><i style="background:#ffc857"></i>licence to watch</span><span><i style="background:#f3eddc"></i>GitHub</span><span><i style="background:#f6821f"></i>Cloudflare</span><span><i style="background:#6ec8ff"></i>Apple</span>
-      <span>drag to turn · scroll to zoom · click anything</span></div></div>`;
+      <span class="sm-hint">drag to turn · scroll to zoom · click anything</span></div></div>`;
   }
 
   /* ── the scene: a flat list of cubes and pipes in world units ─────────────── */
@@ -108,7 +127,7 @@
       const key = PKEY[String(p.platform).toLowerCase()] || String(p.platform).toLowerCase();
       const live = stateOf(p.site) === 'done' ? noteOf(p.site).split(/\s/)[0] : '';
       const open = (live && live !== p.built) || ['todo', 'ask'].includes(stateOf(p.site)) || ['todo', 'ask'].includes(stateOf(p.store));
-      return add({ kind: 'platform', key, name: PNAME[key] || p.platform, sub: String(p.built).split(/[\s,]/)[0], x: (i - (all.length - 1) / 2) * 4.2, y: 0, z: 0, s: 2,
+      return add({ kind: 'platform', key, name: PNAME[key] || p.platform, sub: String(p.built).split(/[\s,]/)[0], x: (i - (all.length - 1) / 2) * 6.4, y: 0, z: 0, s: 2,
         c: open ? PINK : LIME, label: true, data: p, icon: ICON[key] || 'box', layer: 'product' });
     });
     const byKey = Object.fromEntries(plats.map((p) => [p.key, p]));
@@ -121,7 +140,7 @@
       steps.forEach((s, j) => {
         const st = stateOf(s.cell(p.key));
         if (st === 'na') return;                       /* a gap: this platform does not have the step */
-        const cube = add({ kind: 'step', key: s.id, name: s.name, x: p.x, y: -0.45, z: 2.2 + j * 0.86 + (s.chain ? 0 : 0.8), s: 0.56,
+        const cube = add({ kind: 'step', key: s.id, name: s.name, x: p.x, y: -0.45, z: 2.6 + j * 1.05 + (s.chain ? 0 : 1), s: 0.56,
           c: col(st), wire: st === 'ask', data: { step: s, platform: p.key, cell: s.cell(p.key) }, layer: 'product' });
         pipe(prev, cube, cube.c, 1.2);
         prev = cube;
@@ -138,23 +157,33 @@
     const chanCube = {};
     chans.forEach((ch, i) => {
       const live = ch.rows.some((r) => stateOf(r.status) === 'done'), ask = ch.rows.some((r) => stateOf(r.status) === 'ask');
-      const cube = chanCube[ch.name.toLowerCase()] = add({ kind: 'money', key: 'money:' + ch.name, name: ch.name, x: (i - (chans.length - 1) / 2) * 5.2, y: -0.2, z: -6.5, s: 1.6,
+      const cube = chanCube[ch.name.toLowerCase()] = add({ kind: 'money', key: 'money:' + ch.name, name: ch.name, x: (i - (chans.length - 1) / 2) * 7.5, y: -0.2, z: -8.5, s: 1.6,
         c: live ? GOLD : PINK, wire: !live && ask, label: true, data: ch, icon: ICON[ch.name.toLowerCase()] || 'coin', layer: 'money' });
       const sells = new Set(ch.rows.flatMap((r) => list(r.sells)));
       for (const k of sells) if (byKey[k]) pipe(cube, byKey[k], cube.c, 1.6, 'money');
       ch.rows.forEach((r, j) => {
         const st = stateOf(r.status);
-        const pc = add({ kind: 'plan', key: 'plan:' + ch.name + r.plan, name: r.plan + (r.price ? ' ' + r.price : ''), x: cube.x + (j - (ch.rows.length - 1) / 2) * 1.5, y: -0.55, z: -8.6, s: 0.75,
+        const pc = add({ kind: 'plan', key: 'plan:' + ch.name + r.plan, name: r.plan + (r.price ? ' ' + r.price : ''), x: cube.x + (j - (ch.rows.length - 1) / 2) * 2.3, y: -0.55, z: -11.6, s: 0.75,
           c: st === 'done' ? GOLD : PINK, wire: st === 'ask', data: { plan: r, channel: ch.name }, icon: ICON.plan, layer: 'money' });
         pipe(pc, cube, pc.c, 1, 'money');
       });
     });
 
     /* teams, above: a wire cube is a seat nobody but Ori fills */
+    const areas = {}, teamCube = {};
+    for (const r of m.areas || []) (areas[r.team] = areas[r.team] || []).push(r);
+    const short = (n) => (String(n).length <= 9 ? String(n) : String(n).split(' ')[0]);
     (m.teams || []).forEach((t, i, all) => {
       const open = /^open$/i.test(t.seat);
-      const cube = add({ kind: 'team', key: 'team:' + t.team, name: String(t.team).split(' ')[0], x: (i - (all.length - 1) / 2) * 3.3, y: 5.2, z: 7, s: 1.5,
-        c: BONE, wire: open, label: true, data: t, icon: ICON[String(t.team).toLowerCase()] || 'person', layer: 'people' });
+      const cube = teamCube[t.team] = add({ kind: 'team', key: 'team:' + t.team, name: short(t.team), x: (i - (all.length - 1) / 2) * 5.4, y: 6.6, z: 9, s: 1.5,
+        c: BONE, wire: open, label: true, data: t, icon: ICON[String(t.team).toLowerCase()] || 'person', layer: 'people', areas: areas[t.team] || [] });
+      let prev = cube;                                  /* its areas behind it, as a platform has its steps */
+      cube.areas.forEach((a, j) => {
+        const st = stateOf(a.status);
+        const k = add({ kind: 'area', key: 'area:' + t.team + ':' + a.area, name: a.area, x: cube.x, y: cube.y - 0.45, z: cube.z + 2 + j * 1.05, s: 0.56,
+          c: col(st), wire: st === 'ask', data: { area: a, team: t }, layer: 'people' });
+        pipe(prev, k, k.c, 1.1, 'people'); prev = k;
+      });
       for (const k of list(t.touches)) {
         teamTouch.push([cube, k]);
       }
@@ -166,7 +195,7 @@
     for (const r of m.servers || []) (tiers[r.tier] = tiers[r.tier] || []).push(r);
     for (const [tier, rows] of Object.entries(tiers)) {
       rows.forEach((r, i) => {
-        srv[r.id] = add({ kind: 'server', key: 'srv:' + r.id, name: r.name, x: -22 + Number(tier) * 4, y: 0, z: 3 + (i - (rows.length - 1) / 2) * 4, s: 1.5,
+        srv[r.id] = add({ kind: 'server', key: 'srv:' + r.id, name: r.name, x: -34 + Number(tier) * 6, y: 0, z: 4 + (i - (rows.length - 1) / 2) * 5.6, s: 1.5,
           c: OWNER[String(r.owner).toLowerCase()] || BONE, label: true, data: r, icon: r.icon || 'box', layer: 'servers' });
       });
     }
@@ -188,7 +217,7 @@
     for (const r of v.pages || []) { let g = groups.find((x) => x.id === r.group); if (!g) groups.push(g = { id: r.group, rows: [] }); g.rows.push(r); }
     groups.forEach((g, i) => {
       const open = g.rows.filter((r) => /^(todo|\?)/.test(r.status)).length, name = PGROUP[g.id] || g.id + ' pages';
-      const node = named[name.toLowerCase()] = add({ kind: 'pages', key: 'pages:' + g.id, name, sub: (g.rows.length - open) + '/' + g.rows.length, x: -19 + i * 4.2, y: 0, z: -8, s: 1.5,
+      const node = named[name.toLowerCase()] = add({ kind: 'pages', key: 'pages:' + g.id, name, sub: (g.rows.length - open) + '/' + g.rows.length, x: -30 + i * 6, y: 0, z: -9, s: 1.5,
         c: open ? PINK : LIME, label: true, data: g, icon: 'page', layer: 'servers' });
       if (srv['gh-pages']) pipe(srv['gh-pages'], node, BONE, 1.2, 'servers', true);
     });
@@ -206,11 +235,30 @@
       if ((owed || []).some((o) => String(o.text).startsWith('Model ' + r.id + ':')) && parts[r.part]) parts[r.part].moved = true;
     }
     Object.values(parts).filter((p) => p.kind === 'model').forEach((p, i) => {
-      add({ kind: 'part', key: 'part:' + p.id, name: String(p.name).split(' ')[0], sub: p.moved ? 'moved upstream' : '', x: 11.5 + (i % 2) * 4.4, y: 0, z: -3 + Math.floor(i / 2) * 4, s: 1.5,
+      add({ kind: 'part', key: 'part:' + p.id, name: String(p.name).split(' ')[0], sub: p.moved ? 'moved upstream' : '', x: 17.5 + (i % 2) * 6, y: 0, z: -4 + Math.floor(i / 2) * 5.6, s: 1.5,
         c: riskCol(p), wire: p.risk === '?', label: true, data: p, icon: PICON.model, layer: 'models' });
     });
     for (const c of cubes) c.what = c.kind === 'part' ? c.data.what : what[c.name.toLowerCase()] || '';
-    return { cubes, pipes, parts, steps, wires: S_wires, models };
+
+    /* the office: the same teams as rooms on one floor, two rows with a corridor between.
+       The role stands at the back of its room, each area is a desk. */
+    const oc = [], rooms = [], teams = m.teams || [], n = Math.ceil(teams.length / 2);
+    teams.forEach((t, i) => {
+      const row = i < n ? 1 : -1, k = i < n ? i : i - n, inRow = i < n ? n : teams.length - n, cx = (k - (inRow - 1) / 2) * 9;
+      const src = teamCube[t.team], room = { team: t, name: t.team, cx, cz: row * 5.2, x0: cx - 4, x1: cx + 4, z0: Math.min(row * 1.7, row * 8.7), z1: Math.max(row * 1.7, row * 8.7), row, col: k };
+      room.boss = { kind: 'team', key: 'team:' + t.team, name: t.role || t.team, sub: /^open$/i.test(t.seat) ? 'empty seat' : t.seat, x: cx, y: 0.8, z: row * 7.3, s: 1.6, c: BONE, wire: src.wire,
+        label: true, data: t, icon: src.icon, layer: 'office', room, areas: src.areas, touch: src.touch, what: src.what };
+      oc.push(room.boss);
+      src.areas.forEach((a, j, all) => {
+        const r = Math.floor(j / 4), q = j % 4, cnt = Math.min(4, all.length - r * 4), st = stateOf(a.status);
+        oc.push({ kind: 'area', key: 'area:' + t.team + ':' + a.area, name: a.area, x: cx + (q - (cnt - 1) / 2) * (cnt < 3 ? 3.9 : 1.9), y: 0.32, z: row * (5.2 - r * 2.1), s: 0.64,
+          c: col(st), wire: st === 'ask', label: true, quiet: true, low: q % 2, data: { area: a, team: t }, layer: 'office', room });
+      });
+      rooms.push(room);
+    });
+    const you = { kind: 'you', key: 'you', name: 'You', x: 0, y: 0.45, z: 0, s: 0.9, c: LIME, icon: 'person', label: true, layer: 'office', path: [] };
+    oc.push(you);
+    return { cubes, pipes, parts, steps, wires: S_wires, models, office: { cubes: oc, pipes: [], rooms, you } };
   }
 
   /* ── the panel: what the clicked cube is, as chips and dots ───────────────── */
@@ -264,9 +312,20 @@
         ${used.length ? `<div class="sm-row">Used in<em style="text-align:right">${esc(used.map((s) => s.name).join(', '))}</em></div>` : ''}
         ${p.note ? `<p class="sm-note">${esc(p.note)}</p>` : ''}${p.kind === 'model' && !(S.models[p.id] || []).length ? '<p class="sm-note">Nobody watches this one for changes (ledger/map/models.md).</p>' : ''}`;
     }
+    if (c.kind === 'area') {
+      const a = c.data.area, t = c.data.team, st = stateOf(a.status);
+      return `${x}<h3>${esc(a.area)}</h3><p class="sm-sub">an area of ${esc(t.team)}</p>
+        <div class="sm-row">Today<em style="color:${st === 'done' ? '#c8f23a' : '#ff5c8a'}">${AWORD[st]}</em></div>
+        <div class="sm-row">Answers for it<em style="text-align:right">${esc(t.role || t.team)}</em></div>
+        <div class="sm-row">In that seat<em style="text-align:right">${/^open$/i.test(t.seat) ? 'nobody: Ori does it' : esc(t.seat)}</em></div>
+        ${a.note ? `<p class="sm-note">${esc(a.note)}</p>` : ''}`;
+    }
     const t = c.data, open = /^open$/i.test(t.seat);
     const pages = (v.pages || []).filter((r) => /^(todo|\?)/.test(r.status)).length, videos = (v.videos || []).filter((r) => /^(todo|\?)/.test(r.status)).length;
     return `${x}<h3>${esc(t.team)}</h3><p class="sm-sub">${open ? 'empty seat: Ori does it today' : esc(t.seat)}</p>${W}
+      ${t.role ? `<div class="sm-row">Role<em style="text-align:right">${esc(t.role)}</em></div>` : ''}
+      ${t.how ? `<div class="sm-row">Up to 15 people<em style="text-align:right">${esc(t.how)}</em></div>` : ''}
+      ${(c.areas || []).map((a) => { const st = stateOf(a.status); return `<div class="sm-row" title="${esc(a.note || '')}">${esc(a.area)}<em style="white-space:nowrap;color:${st === 'done' ? '#c8f23a' : '#ff5c8a'}">${AWORD[st]}</em></div>`; }).join('')}
       <div class="sm-row">Touches<em style="text-align:right">${esc((c.touch || []).join(', '))}</em></div>
       ${t.team === 'Marketing' ? `<div class="sm-row">Pages missing<em>${pages}</em></div><div class="sm-row">Videos missing<em>${videos}</em></div>` : ''}
       ${t.note ? `<p class="sm-note">${esc(t.note)}</p>` : ''}`;
@@ -284,9 +343,12 @@
     const S = build(v, d.ledger.owed), cv = root.querySelector('canvas'), ctx = cv.getContext('2d');
     const tip = root.querySelector('.sm-tip'), panel = root.querySelector('.sm-panel');
     let yaw = -0.55, pitch = 0.5, zoom = 1, W = 0, H = 0, sel = null, hover = null, auto = true, raf = 0;
-    const CENTER = [-2.2, 0.9, 4.5];
+    let CENTER = [-5, 1.4, 6];
+    let mode = 'map', active = null, cam = null;        /* office: the room you are in, and where the eye is going */
+    const O = S.office, kept = { office: { yaw: -0.2, pitch: 0.9, zoom: 1.55, CENTER: [0, 2.6, 0] } };
+    const scene = () => (mode === 'office' ? O : S);
     let fan = [], fanPipes = [];                        /* what the clicked thing sent out */
-    const off = {};                                     /* layers switched off */
+    const hid = {};                                     /* layers switched off */
     let tick = 0;
     const rot = (x, y, z) => {
       const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
@@ -295,7 +357,7 @@
     };
     const proj = (x, y, z) => {
       const [a, b, c] = rot(x - CENTER[0], y - CENTER[1], z - CENTER[2]);
-      const k = (Math.min(W, H * 1.6) / 50) * zoom * (40 / (40 + c));
+      const k = (Math.min(W, H * 1.6) / 68) * zoom * (60 / (60 + c));
       return [W / 2 + a * k, H * 0.43 - b * k, c, k];
     };
     function size() {
@@ -338,6 +400,7 @@
         db: () => { E(0, -0.45, 0.52, 0.2); L(-0.52, -0.45, -0.52, 0.45); L(0.52, -0.45, 0.52, 0.45); E(0, 0.45, 0.52, 0.2, 0, Math.PI); E(0, 0, 0.52, 0.2, 0, Math.PI); },
         bucket: () => { E(0, -0.4, 0.58, 0.18); L(-0.58, -0.4, -0.4, 0.55); L(0.58, -0.4, 0.4, 0.55); E(0, 0.55, 0.4, 0.13, 0, Math.PI); },
         page: () => { P(-0.48, -0.68, 0.2, -0.68, 0.5, -0.38, 0.5, 0.68, -0.48, 0.68); L(-0.22, -0.1, 0.24, -0.1); L(-0.22, 0.2, 0.24, 0.2); L(-0.22, 0.48, 0.08, 0.48); },
+        chart: () => { L(-0.62, -0.6, -0.62, 0.6, 0.65, 0.6); L(-0.35, 0.3, -0.05, -0.02, 0.2, 0.16, 0.56, -0.42); L(0.3, -0.45, 0.58, -0.45, 0.58, -0.17); },
         net: () => { ctx.beginPath(); [0, -0.8, 0.2, -0.2, 0.8, 0, 0.2, 0.2, 0, 0.8, -0.2, 0.2, -0.8, 0, -0.2, -0.2].forEach((q, i, all) => { if (i % 2) return; (i ? ctx.lineTo(X(q), Y(all[i + 1])) : ctx.moveTo(X(q), Y(all[i + 1]))); }); ctx.closePath(); ctx.fill(); },
         stack: () => { P(-0.65, -0.3, 0, -0.62, 0.65, -0.3, 0, 0.02); L(-0.65, 0.05, 0, 0.37, 0.65, 0.05); L(-0.65, 0.38, 0, 0.7, 0.65, 0.38); },
         box: () => { P(-0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, 0.5); },
@@ -397,7 +460,8 @@
       const p = proj(c.x, c.y, c.z);
       c.sx = p[0]; c.sy = p[1]; c.sr = h * p[3] * 1.15; c.depth = p[2];
       if (on) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p[0], p[1], c.sr * 1.25, 0, 7); ctx.stroke(); }
-      if (c.label) {
+      c.tag = c.label && !(c.quiet && active !== c.room) ? proj(c.x, c.y - h, c.z) : null;
+      if (c.label && !c.quiet) {
         const below = proj(c.x, c.y - h, c.z);
         ctx.textAlign = 'center'; ctx.fillStyle = '#f3eddc'; ctx.font = `700 ${c.kind === 'platform' ? 14 : 12}px system-ui,sans-serif`;
         ctx.fillText(c.name, below[0], below[1] + 18 + c.sr * 0.25);
@@ -406,16 +470,22 @@
     }
     function frame() {
       if (!document.body.contains(cv)) return;           /* the dashboard painted another page */
-      if (auto) yaw += 0.0016;
+      if (auto && mode === 'map') yaw += 0.0016;
+      if (cam) {                                        /* the eye glides to the room; it does not jump */
+        CENTER = CENTER.map((q, i) => q + (cam.c[i] - q) * 0.1);
+        if (cam.zoom) zoom += (cam.zoom - zoom) * 0.1;
+      }
       ctx.clearRect(0, 0, W, H);
       tick++;
+      if (mode === 'office') { walk(); floor(); }
+      const Sc = scene(), off = mode === 'office' ? {} : hid;
       for (const c of S.cubes) if (off[c.layer]) c.sr = 0;
       for (const f of fan) {                            /* a branch grows out of its cube: it moves, it does not fade */
         const t = Math.min(1, (tick - f.born) / 18), e = 1 - (1 - t) * (1 - t) * (1 - t);
         f.x = f.from.x + (f.tx - f.from.x) * e; f.y = f.from.y + (f.ty - f.from.y) * e; f.z = f.from.z + (f.tz - f.from.z) * e;
       }
-      const items = S.cubes.concat(fan).filter((c) => !off[c.layer]).map((c) => ({ c, z: proj(c.x, c.y, c.z)[2] }))
-        .concat(S.pipes.concat(fanPipes).filter((p) => !off[p.layer] && !off[p.a.layer] && !off[p.b.layer]).map((p) => ({ p, z: (proj(p.a.x, p.a.y, p.a.z)[2] + proj(p.b.x, p.b.y, p.b.z)[2]) / 2 + 0.01 })));
+      const items = Sc.cubes.concat(fan).filter((c) => !off[c.layer]).map((c) => ({ c, z: proj(c.x, c.y, c.z)[2] }))
+        .concat(Sc.pipes.concat(fanPipes).filter((p) => !off[p.layer] && !off[p.a.layer] && !off[p.b.layer]).map((p) => ({ p, z: (proj(p.a.x, p.a.y, p.a.z)[2] + proj(p.b.x, p.b.y, p.b.z)[2]) / 2 + 0.01 })));
       items.sort((a, b) => b.z - a.z);
       for (const it of items) {
         if (it.c) { drawCube(it.c); continue; }
@@ -429,12 +499,72 @@
         }
       }
       for (const it of items) if (it.c && it.c.icon) drawLabel(it.c);
+      if (mode === 'office') names(items);
       raf = requestAnimationFrame(frame);
     }
+    /* the floor of the office: the corridor, then each room with its back and side walls.
+       The room you are in is lit. Drawn first, so everything stands on it. */
+    const quad = (pts, fill, line) => {
+      ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (line) { ctx.strokeStyle = line; ctx.lineWidth = 1.2; ctx.stroke(); }
+    };
+    function floor() {
+      const xs = O.rooms.map((r) => r.x0).concat(O.rooms.map((r) => r.x1)), a = Math.min(...xs), b = Math.max(...xs);
+      quad([[a, -1.7], [b, -1.7], [b, 1.7], [a, 1.7]].map(([x, z]) => proj(x, 0, z)), 'rgba(243,237,220,.03)');
+      for (const r of [...O.rooms].sort((p, q) => proj(q.cx, 0, q.cz)[2] - proj(p.cx, 0, p.cz)[2])) {
+        const on = r === active, back = r.row > 0 ? r.z1 : r.z0, front = r.row > 0 ? r.z0 : r.z1, hgt = 2.1;
+        r.poly = [[r.x0, r.z0], [r.x1, r.z0], [r.x1, r.z1], [r.x0, r.z1]].map(([x, z]) => proj(x, 0, z));
+        quad(r.poly, on ? 'rgba(200,242,58,.13)' : 'rgba(243,237,220,.055)', on ? 'rgba(200,242,58,.8)' : 'rgba(243,237,220,.22)');
+        for (const w of [[r.x0, back, r.x1, back], [r.x0, front, r.x0, back], [r.x1, front, r.x1, back]]) {
+          quad([proj(w[0], 0, w[1]), proj(w[2], 0, w[3]), proj(w[2], hgt, w[3]), proj(w[0], hgt, w[1])], on ? 'rgba(200,242,58,.07)' : 'rgba(243,237,220,.04)', on ? 'rgba(200,242,58,.45)' : 'rgba(243,237,220,.14)');
+        }
+      }
+    }
+    /* the names: each room's on its floor by the door, and the desks of the room you are in */
+    function names(items) {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(11,10,8,.9)';
+      for (const r of O.rooms) {
+        const p = r.row > 0 ? proj(r.cx, 2.75, r.z1) : proj(r.cx, 0, r.z0 - 1.3);   /* a sign over the far wall, or on the floor in front */
+        ctx.font = `800 ${Math.max(13, Math.min(20, p[3] * 0.72))}px system-ui,sans-serif`; ctx.fillStyle = r === active ? '#c8f23a' : '#f3eddc';
+        ctx.strokeText(r.name, p[0], p[1]); ctx.fillText(r.name, p[0], p[1]);
+      }
+      ctx.font = '600 12px system-ui,sans-serif'; ctx.fillStyle = '#f3eddc';
+      for (const it of items) {
+        const c = it.c;
+        if (!c || !c.quiet || !c.tag) continue;
+        const y = c.tag[1] + 20 + (c.low ? 15 : 0);
+        ctx.strokeText(c.name, c.tag[0], y); ctx.fillText(c.name, c.tag[0], y);
+      }
+    }
+    /* you walk: out of the room to the corridor, along it, in through the next door */
+    function walk() {
+      const y = O.you, to = y.path[0];
+      if (!to) return;
+      const dx = to[0] - y.x, dz = to[1] - y.z, d = Math.hypot(dx, dz), step = 0.42;
+      if (d <= step) { y.x = to[0]; y.z = to[1]; y.path.shift(); } else { y.x += dx / d * step; y.z += dz / d * step; }
+    }
+    function enter(room) {
+      active = room;
+      cam = room ? { c: [room.cx + (W > 760 ? 1.6 : 0), 0.6, room.cz], zoom: 3 } : { c: [0, 2.6, 0], zoom: 1.55 };
+      O.you.path = room ? [[O.you.x, 0], [room.cx - 3.2, 0], [room.cx - 3.2, room.row * 2.1]] : [[O.you.x, 0], [0, 0]];
+      root.querySelectorAll('.sm-rooms button').forEach((b) => b.classList.toggle('on', b.dataset.room === (room ? room.name : '')));
+    }
+    function view(m) {
+      if (m === mode) return;
+      kept[mode] = { yaw, pitch, zoom, CENTER };
+      mode = m; fan = []; fanPipes = []; sel = null; panel.style.display = 'none'; cam = null; hover = null;
+      ({ yaw, pitch, zoom, CENTER } = kept[mode]);
+      root.classList.toggle('office', mode === 'office');
+      root.querySelectorAll('.sm-view button').forEach((b) => b.classList.toggle('on', b.dataset.view === mode));
+      root.querySelector('.sm-hint').textContent = mode === 'office' ? 'click a room or use the arrow keys · Esc for the whole floor · drag to turn' : 'drag to turn · scroll to zoom · click anything';
+    }
+    const inside = (poly, x, y) => { let hit = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) hit = !hit; } return hit; };
     const pick = (e) => {
-      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, off = mode === 'office' ? {} : hid;
       let best = null;
-      for (const c of S.cubes.concat(fan)) if (c.sr && !off[c.layer] && Math.hypot(c.sx - x, c.sy - y) < Math.max(9, c.sr) && (!best || c.depth < best.depth)) best = c;
+      for (const c of scene().cubes.concat(fan)) if (c.sr && !off[c.layer] && c.kind !== 'you' && Math.hypot(c.sx - x, c.sy - y) < Math.max(9, c.sr) && (!best || c.depth < best.depth)) best = c;
+      if (!best && mode === 'office') { const room = O.rooms.find((q) => q.poly && inside(q.poly, x, y)); if (room) best = room.boss; }
       return best;
     };
     /* A step opens into a ring of what it is built from, standing over it. A model lights
@@ -457,8 +587,9 @@
     function select(c) {
       if (c && c.fan) {                                 /* a branch: go to the model itself when it is on the map */
         const real = S.cubes.find((k) => k.key === 'part:' + c.data.id);
-        if (real && !off.models) c = real;
+        if (real && !hid.models) c = real;
       }
+      if (c && c.room && c.room !== active) enter(c.room);
       if (!(c && c.fan)) spread(c);
       sel = c;
       if (!c) { panel.style.display = 'none'; return; }
@@ -477,21 +608,40 @@
       hover = pick(e);
       if (hover) {
         const r = root.getBoundingClientRect();
-        tip.textContent = hover.name + (hover.kind === 'step' ? ' · ' + PNAME[hover.data.platform] : '');
+        tip.textContent = hover.name + (hover.kind === 'step' ? ' · ' + PNAME[hover.data.platform] : hover.kind === 'area' ? ' · ' + hover.data.team.team : '');
         tip.style.display = 'block'; tip.style.left = Math.min(r.width - 180, e.clientX - r.left + 14) + 'px'; tip.style.top = (e.clientY - r.top + 14) + 'px';
       } else tip.style.display = 'none';
       cv.style.cursor = hover ? 'pointer' : '';
     });
     cv.addEventListener('pointerup', (e) => { cv.classList.remove('drag'); if (down && !down.moved) select(pick(e)); down = null; });
     cv.addEventListener('pointerleave', () => { hover = null; tip.style.display = 'none'; });
-    cv.addEventListener('wheel', (e) => { e.preventDefault(); auto = false; zoom = Math.max(0.5, Math.min(3.2, zoom * (e.deltaY < 0 ? 1.08 : 0.93))); }, { passive: false });
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); auto = false; if (cam) cam.zoom = 0; zoom = Math.max(0.5, Math.min(3.2, zoom * (e.deltaY < 0 ? 1.08 : 0.93))); }, { passive: false });
     root.querySelectorAll('.sm-layers button').forEach((b) => { b.onclick = () => {
-      const k = b.dataset.layer; off[k] = !off[k]; b.classList.toggle('off', !!off[k]);
-      if (sel && off[sel.layer]) select(null);
+      const k = b.dataset.layer; hid[k] = !hid[k]; b.classList.toggle('off', !!hid[k]);
+      if (sel && hid[sel.layer]) select(null);
     }; });
+    root.querySelectorAll('.sm-view button').forEach((b) => { b.onclick = () => view(b.dataset.view); });
+    root.querySelector('.sm-rooms').innerHTML = '<button data-room="" class="on">Whole floor</button>' + O.rooms.map((r) => `<button data-room="${esc(r.name)}">${esc(r.name)}</button>`).join('');
+    root.querySelectorAll('.sm-rooms button').forEach((b) => { b.onclick = () => {
+      const room = O.rooms.find((r) => r.name === b.dataset.room);
+      if (room) select(room.boss); else { select(null); enter(null); }
+    }; });
+    root.addEventListener('keydown', (e) => {
+      if (mode !== 'office') return;
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+      if (e.key === 'Escape') { select(null); enter(null); return; }
+      if (!d) return;
+      e.preventDefault();
+      let to = O.rooms[0];
+      if (active) {
+        const row = d[1] ? d[1] : active.row, same = O.rooms.filter((r) => r.row === row);
+        to = d[1] ? same.reduce((a, b) => (Math.abs(b.cx - active.cx) < Math.abs(a.cx - active.cx) ? b : a), same[0]) : same.find((r) => r.col === active.col + d[0]);
+      }
+      if (to) select(to.boss);
+    });
     window.addEventListener('resize', size);
     size(); cancelAnimationFrame(raf); frame();
-    return { select: (key) => select(S.cubes.find((c) => c.key === key) || null), scene: S };
+    return { select: (key) => select(scene().cubes.find((c) => c.key === key) || null), scene: S, view };
   }
   window.SnowstarMap = { html, mount };
 })();
