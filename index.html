@@ -28,7 +28,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@700&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,900;1,9..144,500&family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="js/mutra-skin.js?v=4"></script>
 <link rel="stylesheet" href="css/account.css?v=12">
-<link rel="stylesheet" href="css/style.css?v=71">
+<link rel="stylesheet" href="css/style.css?v=72">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Organization","name":"Snowstar.Company",
 "description":"Audio experience agency — original music, sound design and audio branding for advertising, TV, film and gaming.",
@@ -394,53 +394,23 @@
     <div class="clients-grid" id="clientsGrid"></div>
   </section>
 
-  <!-- STUDIO (2026-11-29, Ori: a small section between brands and about, from his own photos of the room).
-       It carries an id of its own on purpose: site-edit.js pathOf() anchors a removed row to the nearest
-       id'd ancestor, so a new section WITHOUT one would have renumbered the nth-of-type of everything
-       after it and pointed any stored rows.removed at the wrong row. With the id, nothing shifts.
-       The four files are graded as one set (same curve, same saturation, same sharpening) so they read
-       as a series rather than four phone pictures; the sources are in Ori's own camera roll.
+  <!-- STUDIO (2026-11-29, Ori: a small section between brands and about, from his own photos of the room.
+       Then, same day: "take the text out, no explanations needed, just pictures.") So the section has no heading
+       and no captions. The alt text stays — it is not on the page, it is the only thing a screen reader has, and
+       without it this section would be four empty announcements. The section keeps an aria-label for the same
+       reason: with the <h2> gone it would otherwise have no accessible name in a landmark list.
+       It also keeps an id of its own: site-edit.js pathOf() anchors a removed row to its nearest id'd ancestor,
+       so a section without one would have renumbered the nth-of-type of everything after it and pointed any
+       stored rows.removed at the wrong row.
+       The four files are graded as one set (same curve, saturation and sharpening) so they read as a series.
        ?v=2, not 1: v=1 was requested once while GitHub Pages was still building and the edge cached the 404 —
-       the same trap as commit c2ebf3c on the dashboard map. Never probe a new asset URL before the build is done. -->
-  <section class="section" id="studio">
-    <div class="section-head reveal">
-      <p class="eyebrow" data-txt="home.studio.eyebrow">The studio</p>
-      <h2 data-txt="home.studio.title">Where it gets made.</h2>
-      <p class="section-note" data-txt="home.studio.note">A control room, a live room and a green sofa — up a staircase in a graffiti courtyard in south Tel Aviv.</p>
-    </div>
+       the same trap as commit c2ebf3c on the dashboard map. -->
+  <section class="section studio-sec" id="studio" aria-label="The studio">
     <div class="studio-grid reveal">
-      <figure>
-        <img src="media/studio/control-room-760.webp?v=2"
-             srcset="media/studio/control-room-760.webp?v=2 760w, media/studio/control-room-1520.webp?v=2 1520w"
-             sizes="(max-width:620px) 76vw, (max-width:900px) 46vw, 23vw"
-             width="1520" height="1014" loading="lazy" decoding="async"
-             alt="The control room: a desk of synths and a mixing console under two studio monitors, a session open on screen, a microphone on a boom arm and green leaf-print acoustic panels on every wall">
-        <figcaption data-txt="home.studio.cap.control">The control room</figcaption>
-      </figure>
-      <figure>
-        <img src="media/studio/live-room-760.webp?v=2"
-             srcset="media/studio/live-room-760.webp?v=2 760w, media/studio/live-room-1520.webp?v=2 1520w"
-             sizes="(max-width:620px) 76vw, (max-width:900px) 46vw, 23vw"
-             width="1520" height="1014" loading="lazy" decoding="async"
-             alt="The live room seen through the control-room glass: a drum kit, keyboards, guitars and amps set up and miked, lit by red neon tubes with plants hanging from the ceiling">
-        <figcaption data-txt="home.studio.cap.live">The live room</figcaption>
-      </figure>
-      <figure>
-        <img src="media/studio/lounge-760.webp?v=2"
-             srcset="media/studio/lounge-760.webp?v=2 760w, media/studio/lounge-1520.webp?v=2 1520w"
-             sizes="(max-width:620px) 76vw, (max-width:900px) 46vw, 23vw"
-             width="1520" height="1014" loading="lazy" decoding="async"
-             alt="The corner of the control room: a bass and two electric guitars on stands, a rack of hi-fi and outboard gear, and a deep green velvet sofa against black acoustic foam">
-        <figcaption data-txt="home.studio.cap.lounge">Guitars, and the green sofa</figcaption>
-      </figure>
-      <figure>
-        <img src="media/studio/courtyard-760.webp?v=2"
-             srcset="media/studio/courtyard-760.webp?v=2 760w, media/studio/courtyard-1520.webp?v=2 1520w"
-             sizes="(max-width:620px) 76vw, (max-width:900px) 46vw, 23vw"
-             width="1520" height="1013" loading="lazy" decoding="async"
-             alt="The courtyard outside: a two-storey concrete building with open walkways, its ground floor painted end to end in graffiti, under a clear blue sky">
-        <figcaption data-txt="home.studio.cap.courtyard">The courtyard, south Tel Aviv</figcaption>
-      </figure>
+      <img src="media/studio/control-room-760.webp?v=2" srcset="media/studio/control-room-760.webp?v=2 760w, media/studio/control-room-1520.webp?v=2 1520w" sizes="(max-width:620px) 76vw, (max-width:900px) 46vw, 23vw" width="1520" height="1014" loading="lazy" decoding="async" alt="The control room: a desk of synths and a mixing console under two studio monitors, a session open on screen, a microphone on a boom arm and green leaf-print acoustic panels on every wall">
+      <img src="media/studio/live-room-760.webp?v=2" srcset="media/studio/live-room-760.webp?v=2 760w, media/studio/live-room-1520.webp?v=2 1520w" sizes="(max-width:620px) 76vw, (max-width:900px) 46vw, 23vw" width="1520" height="1014" loading="lazy" decoding="async" alt="The live room seen through the control-room glass: a drum kit, keyboards, guitars and amps set up and miked, lit by red neon tubes with plants hanging from the ceiling">
+      <img src="media/studio/lounge-760.webp?v=2" srcset="media/studio/lounge-760.webp?v=2 760w, media/studio/lounge-1520.webp?v=2 1520w" sizes="(max-width:620px) 76vw, (max-width:900px) 46vw, 23vw" width="1520" height="1014" loading="lazy" decoding="async" alt="The corner of the control room: a bass and two electric guitars on stands, a rack of hi-fi and outboard gear, and a deep green velvet sofa against black acoustic foam">
+      <img src="media/studio/courtyard-760.webp?v=2" srcset="media/studio/courtyard-760.webp?v=2 760w, media/studio/courtyard-1520.webp?v=2 1520w" sizes="(max-width:620px) 76vw, (max-width:900px) 46vw, 23vw" width="1520" height="1013" loading="lazy" decoding="async" alt="The courtyard outside: a two-storey concrete building with open walkways, its ground floor painted end to end in graffiti, under a clear blue sky">
     </div>
   </section>
 
