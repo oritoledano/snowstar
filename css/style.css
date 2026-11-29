@@ -1151,3 +1151,36 @@ body.menu-open .menu-foot{opacity:1;transform:none}
 @media (max-width:420px){
   .ax-actions{gap:8px}
   .ax-cta,.ax-alt{width:100%;justify-content:center}}
+
+/* ————— the studio (2026-11-29) —————
+   Four photographs of the room, graded as one set. A 3:2 box on every cell with object-fit:cover, so a
+   re-crop or a replacement photo can never change the section's height. Phone gets a snap-scroller that
+   bleeds to both screen edges rather than four stacked images, which would have made the page a third
+   longer for a section that is meant to be an aside. The negative margin repeats .section's own padding
+   clamp so the first card lines up with the heading above it. */
+.studio-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,1.4vw,18px)}
+.studio-grid figure{margin:0}
+.studio-grid img{
+  display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;   /* height:auto or the img's own height="" attribute wins and aspect-ratio never applies */
+  border-radius:14px;border:1px solid var(--line);background:var(--bg-2);
+  transition:transform .45s ease,filter .45s ease,border-color .45s ease;
+}
+.studio-grid figure:hover img{transform:translateY(-3px);filter:brightness(1.07);border-color:rgba(224,180,139,.4)}
+.studio-grid figcaption{
+  margin-top:11px;font-size:.78rem;letter-spacing:.04em;color:var(--muted);
+}
+@media (prefers-reduced-motion:reduce){.studio-grid img{transition:none}.studio-grid figure:hover img{transform:none}}
+@media (max-width:900px){.studio-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:620px){
+  .studio-grid{
+    grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:76%;
+    overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
+    margin-inline:calc(clamp(20px,6vw,72px) * -1);padding-inline:clamp(20px,6vw,72px);
+    /* scroll-padding, not just padding: scroll-snap-align:start snaps to the SNAPPORT edge, so without this
+       the first card rests flush against the screen edge, out of line with the heading above it. */
+    scroll-padding-inline:clamp(20px,6vw,72px);
+    scrollbar-width:none;
+  }
+  .studio-grid::-webkit-scrollbar{display:none}
+  .studio-grid figure{scroll-snap-align:start}
+}
