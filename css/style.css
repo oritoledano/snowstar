@@ -1151,34 +1151,3 @@ body.menu-open .menu-foot{opacity:1;transform:none}
 @media (max-width:420px){
   .ax-actions{gap:8px}
   .ax-cta,.ax-alt{width:100%;justify-content:center}}
-
-/* ————— the studio (2026-11-29) —————
-   Four photographs of the room and nothing else — Ori, same day: "take the text out, just pictures." So there is
-   no heading to anchor the band, and the section sets its own shorter vertical padding: .section's clamp is sized
-   for a heading plus content, and with neither there was a third of a screen of dead space above and below.
-   A 3:2 box on every image with object-fit:cover, so replacing a photo can never change the section's height.
-   Phone gets an edge-to-edge snap scroller rather than four stacked images, which would have made the page a
-   third longer for what is meant to be a wordless aside. */
-.studio-sec{padding-top:clamp(48px,6vw,84px);padding-bottom:clamp(48px,6vw,84px)}
-.studio-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,1.4vw,18px)}
-.studio-grid img{
-  display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;   /* height:auto or the img's own height="" attribute wins and aspect-ratio never applies */
-  border-radius:14px;border:1px solid var(--line);background:var(--bg-2);
-  transition:transform .45s ease,filter .45s ease,border-color .45s ease;
-}
-.studio-grid img:hover{transform:translateY(-3px);filter:brightness(1.07);border-color:rgba(224,180,139,.4)}
-@media (prefers-reduced-motion:reduce){.studio-grid img{transition:none}.studio-grid img:hover{transform:none}}
-@media (max-width:900px){.studio-grid{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:620px){
-  .studio-grid{
-    grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:76%;
-    overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
-    margin-inline:calc(clamp(20px,6vw,72px) * -1);padding-inline:clamp(20px,6vw,72px);
-    /* scroll-padding, not just padding: scroll-snap-align:start snaps to the SNAPPORT edge, so without this
-       the first picture rests flush against the screen edge instead of on the page's own left margin. */
-    scroll-padding-inline:clamp(20px,6vw,72px);
-    scrollbar-width:none;
-  }
-  .studio-grid::-webkit-scrollbar{display:none}
-  .studio-grid img{scroll-snap-align:start}
-}

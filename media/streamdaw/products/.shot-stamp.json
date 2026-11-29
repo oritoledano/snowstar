@@ -1,0 +1,7 @@
+{
+ "generatedFrom": "fe2aa1c40baf7f82c4c93a509235270b05e00430",
+ "repo": "streamdaw",
+ "sourcePaths": ["stage/web", "plugin/ui", "app/ui"],
+ "generator": "streamdaw/tools/site-shots/shoot.js",
+ "_": "Set by hand on 2026-11-14 to the streamdaw commit that was current when these files were written (26-29 Oct), NOT to today's HEAD - the shots really are behind, and the check should say so until shoot.js is re-run."
+}
