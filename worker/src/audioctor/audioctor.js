@@ -542,6 +542,12 @@ export async function audioctorDownload(req, env) {
  *  Each download is filed with who took it (audioctor_free_downloads,
  *  schema-audioctor.sql); req_log still counts route + 200 for the funnel. */
 const FREE_SIGNUP_URL = `${PAGE}?get=free`;
+/** Free's rules (2026-12-01, Ori: "free use limited from afar at any moment, also for whoever did not update"). The
+ *  Mac app (0.1.22+, the site's copy and the App Store's) takes them from this answer once a day and keeps the last;
+ *  seconds as the page shows them. Changing one here and deploying reaches every such Mac within a day. A field left
+ *  out, or out of range, keeps what the app has. perDay 0 stops Free's exports altogether. */
+export const AUDIOCTOR_FREE_RULES = { perDay: 3, clipSeconds: 30, welcomeExports: 3, welcomeSeconds: 360 };
+
 /** Public (2026-11-12): the latest Audioctor on the site, for the app's Update button. The app (0.1.6+, site copy only)
  *  asks once a day and shows the button when this is newer than itself; the url opens in the browser. No user data. */
 export async function audioctorLatest(req, env) {
@@ -563,7 +569,7 @@ export async function audioctorLatest(req, env) {
   // Windows PCs are not counted yet: audioctor_installs has no platform column, and a PC would read as a Mac.
   if (!win) await countInstall(env, req, sp, app).catch(() => {});
   if (win) return json({ version: rel.version, platform: 'windows', url: `${PAGE}?get=free&os=win` }, 200, { 'cache-control': 'public, max-age=600' });
-  return json({ version: rel.version, url: `${SITE}/apps/audioctor-changes.html${from}` }, 200, { 'cache-control': 'public, max-age=600' });
+  return json({ version: rel.version, url: `${SITE}/apps/audioctor-changes.html${from}`, free: AUDIOCTOR_FREE_RULES }, 200, { 'cache-control': 'public, max-age=600' });
 }
 
 /* Every Mac that runs Audioctor (2026-11-17, Ori: "the dashboard has to show everyone who has the app, nobody I do not
