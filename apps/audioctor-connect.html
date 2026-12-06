@@ -27,6 +27,10 @@
   .cn-plan .price { font: 600 24px/1.2 Fraunces, serif; margin: 2px 0 10px; }
   .cn-plan .price small { font: 500 13px Inter, sans-serif; color: #5d584c; }
   .cn-done { font-size: 18px; }
+  /* Opened by the iPhone app (?from=ios, Audioctor 1.5): sign in only. No account made here, no plans, prices or links
+     to them, no Google or Facebook (App Review 3.1.1, 4.8, 5.1.1(v)); js/audioctor-connect.js sets the class. */
+  body.from-ios .nav-tools, body.from-ios footer nav, body.from-ios .auth-switch, body.from-ios .auth-social,
+  body.from-ios .auth-alt, body.from-ios .auth-sell, body.from-ios .cn-acct { display: none !important; }
 </style>
 </head>
 <body>
@@ -44,7 +48,7 @@
 <main data-autotxt>
 <section class="ul-main" id="connect">
   <div class="wrap">
-    <p class="kicker">Audioctor on your Mac</p>
+    <p class="kicker" id="cnKicker">Audioctor on your Mac</p>
     <h1 id="cnTitle">Sign in to Audioctor.</h1>
 
     <!-- One panel at a time (js/audioctor-connect.js) -->
@@ -56,11 +60,12 @@
     </div>
 
     <div class="panel" id="cnAnon" hidden>
-      <p>Audioctor on <b class="cnMacName">your Mac</b> asked to sign in. Use your Snowstar account: the one you got Audioctor with, or a new one.</p>
+      <p id="cnAnonText">Audioctor on <b class="cnMacName">your Mac</b> asked to sign in. Use your Snowstar account: the one you got Audioctor with, or a new one.</p>
       <div class="cta">
         <button class="btn ink" type="button" id="cnSignin">Sign in</button>
         <button class="btn ghost" type="button" id="cnSignup">Create an account</button>
       </div>
+      <p class="cn-mac" id="cnIosNew" hidden>No account yet? Make one at snowstar.company in any browser, with the email your plan is on. Then press <b>Sign in</b> in Audioctor again.</p>
     </div>
 
     <div class="panel" id="cnAsk" hidden>
@@ -88,10 +93,14 @@
       <p class="ul-fine">Cancel any time from your account. Prices include tax. <a href="audioctor-terms.html">Licence terms</a>.</p>
     </div>
 
+    <div class="panel" id="cnNoPlan" hidden>
+      <p class="cn-done">No plan on this account. Go back to Audioctor.</p>
+    </div>
+
     <div class="panel" id="cnDone" hidden>
       <h2>Audioctor is unlocked.</h2>
       <p class="cn-done">Go back to Audioctor: it has your plan now. You can close this tab.</p>
-      <p class="ul-fine">Your Macs and your plan are in <a href="../account.html#apps">your account</a>.</p>
+      <p class="ul-fine cn-acct">Your Macs and your plan are in <a href="../account.html#apps">your account</a>.</p>
     </div>
 
     <div class="panel" id="cnPaying" hidden>
@@ -117,7 +126,7 @@
 <script src="../js/account.js?v=3"></script>
 <script src="../js/account-ui.js?v=32"></script>
 <script src="../js/site-edit.js?v=29"></script>
-<script src="../js/audioctor-connect.js?v=1"></script>
+<script src="../js/audioctor-connect.js?v=2"></script>
 <script src="../js/consent.js?v=1"></script>
 </body>
 </html>

@@ -5,14 +5,27 @@
    reaches the app the moment Creem tells the Worker.
      POST /api/audioctor/connect/info     {c} → {short, mac, signedIn, email, plan, approved, mine, done, expired}
      POST /api/audioctor/connect/approve  {c} → {ok, plan} | {error, reason}
-     POST /api/audioctor/checkout         {plan, machine-less, connect: c} → {creem: {checkoutUrl}}  */
+     POST /api/audioctor/checkout         {plan, machine-less, connect: c} → {creem: {checkoutUrl}}
+   ?from=ios (the iPhone's Sign in, Audioctor 1.5, 2026-12-06): sign in only. No "Create an account", no plans, prices or
+   checkout; an account without a plan reads "No plan on this account. Go back to Audioctor." The page's CSS hides the rest
+   under body.from-ios (App Review 3.1.1, 4.8, 5.1.1(v)).  */
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
   const yr = $('yr'); if (yr) yr.textContent = new Date().getFullYear();
   const q = new URLSearchParams(location.search);
   const c = q.get('c') || '';
-  const PANELS = ['cnWait', 'cnBad', 'cnAnon', 'cnAsk', 'cnPlans', 'cnDone', 'cnPaying'];
+  const ios = q.get('from') === 'ios';
+  const DEV = ios ? 'iPhone' : 'Mac';
+  const PANELS = ['cnWait', 'cnBad', 'cnAnon', 'cnAsk', 'cnPlans', 'cnNoPlan', 'cnDone', 'cnPaying'];
+  const NOPLAN = ios ? 'cnNoPlan' : 'cnPlans';
+  if (ios) {
+    document.body.classList.add('from-ios');
+    $('cnKicker').textContent = 'Audioctor on your iPhone';
+    $('cnAnonText').innerHTML = 'Audioctor on <b class="cnMacName">your iPhone</b> asked to sign in. Use the Snowstar account your plan is on.';
+    $('cnSignup').hidden = true;
+    $('cnIosNew').hidden = false;
+  }
   const show = (id) => PANELS.forEach((p) => { const el = $(p); if (el) el.hidden = p !== id; });
   const fill = (cls, text) => document.querySelectorAll('.' + cls).forEach((el) => { el.textContent = text; });
   const acct = () => window.SnowstarAccount;
@@ -28,17 +41,17 @@
     await ready();
     const { status, d } = await post('/api/audioctor/connect/info', { c }).catch(() => ({ status: 0, d: {} }));
     if (status !== 200) { show('cnBad'); return; }
-    fill('cnMacName', d.mac || 'your Mac');
+    fill('cnMacName', d.mac || 'your ' + DEV);
     fill('cnEmail', d.email || '');
     $('cnShort').textContent = d.short || '';
     if (d.done) { show('cnDone'); return; }
     if (d.expired) { show('cnBad'); return; }
     if (!d.signedIn) { show('cnAnon'); return; }
-    if (d.approved && !d.mine) { $('cnBadText').textContent = 'Another account connected this Mac. In Audioctor, press Sign in again.'; show('cnBad'); return; }
+    if (d.approved && !d.mine) { $('cnBadText').textContent = 'Another account connected this ' + DEV + '. In Audioctor, press Sign in again.'; show('cnBad'); return; }
     if (!d.approved) { show('cnAsk'); return; }
     if (d.plan) { show('cnDone'); return; }
-    if (paid) { show('cnPaying'); timer = setTimeout(draw, 3000); return; }    // the webhook is on its way
-    show('cnPlans');
+    if (paid && !ios) { show('cnPaying'); timer = setTimeout(draw, 3000); return; }    // the webhook is on its way
+    show(NOPLAN);
   }
 
   async function connect() {
@@ -49,14 +62,14 @@
       const { status, d } = await post('/api/audioctor/connect/approve', { c });
       if (status === 401) { openAuth('login'); return; }
       if (status !== 200) { $('cnMsg').textContent = d.reason || 'That did not work. Press Sign in in Audioctor again.'; return; }
-      show(d.plan ? 'cnDone' : 'cnPlans');
+      show(d.plan ? 'cnDone' : NOPLAN);
     } catch (e) {
       $('cnMsg').textContent = 'Could not reach Snowstar. Check the connection and try again.';
     } finally { delete b.dataset.busy; }
   }
 
   async function buy(plan, button) {
-    if (button.dataset.busy) return;
+    if (ios || button.dataset.busy) return;
     button.dataset.busy = '1'; $('cnBuyMsg').textContent = '';
     try {
       const { status, d } = await post('/api/audioctor/checkout', { plan, connect: c });
@@ -73,7 +86,7 @@
     const open = window.SnowstarOpenAuth || window.MutraOpenAuth;
     if (!open) { alert('Sign-in is loading. One moment, then try again.'); return; }
     if (window.SnowstarAuthResume) window.SnowstarAuthResume(() => draw());
-    open(mode, mode === 'signup' ? 'Make your Snowstar account to connect Audioctor.' : 'Sign in to connect Audioctor on your Mac.', 'audioctor');
+    open(ios ? 'login' : mode, mode === 'signup' && !ios ? 'Make your Snowstar account to connect Audioctor.' : 'Sign in to connect Audioctor on your ' + DEV + '.', 'audioctor');
   }
 
   $('cnSignin').addEventListener('click', () => openAuth('login'));
