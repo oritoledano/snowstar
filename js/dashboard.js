@@ -57,7 +57,7 @@
       { key: 'stash',     label: 'Scans',     tabs: ['scans', 'codes'] },
     ] },
     { key: 'audioctor', label: 'Audioctor', pages: [
-      { key: 'ad', label: 'App', tabs: ['subscribers', 'people', 'keys', 'reports', 'orders', 'codes', 'releases'] },
+      { key: 'ad', label: 'App', tabs: ['subscribers', 'people', 'usage', 'give', 'keys', 'reports', 'orders', 'codes', 'releases'] },
       { key: 'flow', label: 'Releases' },
       { key: 'map', label: 'Map 3D' },
     ] },
@@ -304,6 +304,8 @@
     'snowstash/stash/codes':       () => paintStashCodes(),
     'audioctor/ad/subscribers':    () => paintAudioctor('subscribers'),
     'audioctor/ad/people':         () => paintAudioctor('people'),
+    'audioctor/ad/usage':          () => paintAudioctorUsage(),
+    'audioctor/ad/give':           () => paintAudioctorGive(),
     'audioctor/ad/keys':           () => paintAudioctor('keys'),
     'audioctor/ad/reports':        () => paintAudioctorReports(),
     'audioctor/ad/orders':         () => paintAudioctor('orders'),
@@ -4605,6 +4607,114 @@
       } else said.textContent = r && r.error === 'bad_email' ? 'That email doesn\u2019t look right.'
         : r && r.error === 'code_taken' ? 'That code already exists. Try again.' : (r && r.error) || 'Could not make that code.';
     });
+  }
+
+  /* Usage (2026-12-05, Ori: "who downloaded, who uses it, when, how many files were opened and exported, which tools
+     were used"). Every Audioctor app sends its counts once a day: a random id per copy, the version, plan and country,
+     and per day the files opened and exported, minutes, and which tools touched how many files. Nothing about what is in
+     a file. A Mac from the site is joined to its account where it has a key or signed in; the store copies are not
+     (Apple's privacy answer for them). /api/audioctor/usage/admin (worker audioctor-usage.js). */
+  let usageDays = 30;
+  const APP_NAME = { mac: 'Mac (site)', 'mac-store': 'Mac App Store', win: 'Windows', ios: 'iPhone', android: 'Android' };
+  async function paintAudioctorUsage() {
+    const d = await get('/audioctor/usage/admin?days=' + usageDays);
+    const t = d.totals || { apps: {} };
+    const days = (d.perDay || []).slice().reverse();
+    const mins = (n) => n >= 60 ? `${Math.floor(n / 60)}h ${n % 60}m` : `${n || 0}m`;
+    const appsLine = (o) => Object.entries(o || {}).map(([k, n]) => `${esc(APP_NAME[k] || k)} ${n}`).join(' · ');
+    const pick = [7, 30, 90].map((n) => `<button class="rv-btn${n === usageDays ? ' rv-ok' : ''}" data-udays="${n}" type="button">${n} days</button>`).join(' ');
+    paint(`<div>
+      <div class="db-cards">
+        <div class="db-card"><b class="grad-text">${t.copies || 0}</b><span>Copies that ever reported</span></div>
+        <div class="db-card"><b class="grad-text">${t.active1 || 0}</b><span>Used today</span></div>
+        <div class="db-card"><b class="grad-text">${t.active7 || 0}</b><span>Used this week</span></div>
+        <div class="db-card"><b class="grad-text">${t.active30 || 0}</b><span>Used this month</span></div>
+      </div>
+      <div class="db-cards" style="margin-top:10px">${Object.keys(APP_NAME).map((k) => `<div class="db-card"><b class="grad-text">${((t.apps || {})[k] || {}).copies || 0}</b>
+        <span>${APP_NAME[k]} · ${((t.apps || {})[k] || {}).active7 || 0} this week</span></div>`).join('')}</div>
+      <p class="db-empty" style="padding:10px 0 0">Copies count from the version that sends usage (Mac 0.1.24, and each other app's next build). Older
+        copies are not here: Macs from the site since 0.1.13 are under People › Macs. App Store downloads by day come from Apple's reports.</p>
+      <div style="margin:14px 0 0">${pick}</div>
+      <div class="db-panel" style="margin-top:10px"><h2>Day by day</h2>
+        ${table(days, [
+          { label: 'Day', get: (r) => esc(r.day) },
+          { label: 'Copies used', num: true, bar: true, get: (r) => r.active },
+          { label: 'New', num: true, get: (r) => r.fresh || '' },
+          { label: 'Files in', num: true, get: (r) => r.opened || '' },
+          { label: 'Files out', num: true, get: (r) => r.exported || '' },
+          { label: 'Time', num: true, get: (r) => r.minutes ? mins(r.minutes) : '' },
+          { label: 'Apps', get: (r) => appsLine(r.apps) },
+        ], { barKey: 'active' })}</div>
+      <div class="db-panel" style="margin-top:14px"><h2>Tools <span class="pill">files each was used on</span></h2>
+        ${table(d.tools || [], [
+          { label: 'Tool', get: (r) => `<b>${esc(r.tool)}</b>` },
+          { label: 'Files', num: true, bar: true, get: (r) => r.files },
+          { label: 'Copies', num: true, get: (r) => r.copies },
+          { label: 'Apps', get: (r) => appsLine(r.apps) },
+        ], { barKey: 'files' })}</div>
+      <div class="db-panel" style="margin-top:14px"><h2>Copies <span class="pill">newest use first</span></h2>
+        ${table(d.installs || [], [
+          { label: 'Copy', get: (r) => `<code>${esc(r.install)}</code>` },
+          { label: 'App', get: (r) => esc(APP_NAME[r.app] || r.app) },
+          { label: 'Who', get: (r) => r.account ? esc(r.account) : '' },
+          { label: 'Version', get: (r) => esc(r.version || '') },
+          { label: 'Plan', get: (r) => esc(r.plan || '') },
+          { label: 'Country', get: (r) => esc(r.country || '') },
+          { label: 'Days used', num: true, get: (r) => r.days || '' },
+          { label: 'In', num: true, get: (r) => r.opened || '' },
+          { label: 'Out', num: true, get: (r) => r.exported || '' },
+          { label: 'Time', num: true, get: (r) => r.minutes ? mins(r.minutes) : '' },
+          { label: 'First', get: (r) => when(r.first_seen) },
+          { label: 'Last', get: (r) => when(r.last_seen, { time: true }) },
+        ])}</div></div>`);
+    app.querySelectorAll('[data-udays]').forEach((b) =>
+      b.addEventListener('click', () => { usageDays = +b.dataset.udays; paintAudioctorUsage(); }));
+  }
+
+  /* Give (2026-12-05): a plan for an email, at once and free, no code and no checkout. Ori sent his daughter a gift
+     code and the iPhone took her to the App Store's checkout, where there is nowhere to type it. The person signs in
+     with that email in Audioctor and the plan is there; the key ends when the plan does. POST /api/audioctor/gift. */
+  async function paintAudioctorGive() {
+    const d = await get('/audioctor/gift');
+    const now = Date.now() / 1000;
+    const state = (g) => g.status !== 'active' ? `<span class="pill">ended ${when(g.revoked_at)}</span>`
+      : g.expires_at && g.expires_at < now ? '<span class="pill">over</span>' : '<span class="pill good">active</span>';
+    paint(`<div><div class="db-panel"><h2>Give a plan</h2>
+      <div class="ar-grid">
+        <label class="ar-f"><span>Their email (the one they sign in with)</span><input id="adg-email" type="email" maxlength="120" placeholder="name@example.com"></label>
+        <label class="ar-f"><span>For</span><select id="adg-months">
+          <option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option>
+          <option value="12" selected>1 year</option><option value="24">2 years</option></select></label>
+        <label class="ar-f"><span>Note (only you see it)</span><input id="adg-note" type="text" maxlength="80" placeholder="Elia"></label>
+        <div class="ar-f"><span>&nbsp;</span><button class="rv-btn rv-ok" id="adg-give" type="button">Give</button></div>
+      </div>
+      <p class="db-empty adg-said" style="padding:10px 0 0">No email is sent: tell them to open Audioctor, press Sign in and use this
+        email. The Mac and Windows apps have Sign in now; the iPhone and Android apps get it in their next build.</p></div>
+      <div class="db-panel" style="margin-top:14px"><h2>Given <span class="pill">${(d.gifts || []).length}</span></h2>
+        ${table(d.gifts || [], [
+          { label: 'Email', get: (g) => `<b>${esc(g.email)}</b>` },
+          { label: 'State', get: state },
+          { label: 'Given', get: (g) => when(g.created_at) },
+          { label: 'Until', get: (g) => when(g.expires_at) },
+          { label: 'Devices', num: true, get: (g) => g.devices || '' },
+          { label: '', get: (g) => g.status === 'active' ? `<button class="rv-btn" data-gend="${g.id}" type="button">End now</button>` : '' },
+        ])}</div></div>`);
+    const $id = (x) => document.getElementById(x);
+    $id('adg-give').addEventListener('click', async () => {
+      const said = document.querySelector('.adg-said');
+      const r = await post('/audioctor/gift', { email: $id('adg-email').value.trim(), months: Number($id('adg-months').value),
+        note: $id('adg-note').value.trim() }).catch(() => null);
+      if (r && r.ok) {
+        await paintAudioctorGive();
+        const s2 = document.querySelector('.adg-said');
+        if (s2) s2.innerHTML = `Given: <b>${esc(r.email)}</b> until ${when(r.expires_at)}. Tell them: open Audioctor, Sign in, with this email.`;
+      } else said.textContent = r && r.error === 'bad_email' ? 'That email doesn’t look right.' : (r && r.error) || 'Could not give it.';
+    });
+    app.querySelectorAll('[data-gend]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('End this plan now? A key already on their device keeps working to its own end date.')) return;
+      await post('/audioctor/gift/end', { id: +b.dataset.gend }).catch(() => null);
+      paintAudioctorGive();
+    }));
   }
 
   /* Visits — one row per visit, the whole visit in it.

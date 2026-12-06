@@ -288,13 +288,14 @@
   <p class="upd">StreamDAW section added 14 October 2026</p>
 
   <h2 id="audioctor">Audioctor</h2>
-  <p>Audioctor is our Mac app that separates and cleans recordings. This part covers what it sends us and what stays on
-  your Mac.</p>
+  <p>Audioctor is our app that separates and cleans recordings, on the Mac, Windows, iPhone and Android. This part covers
+  what it sends us and what stays on your device.</p>
 
   <div class="card">
     <p style="margin-bottom:0"><strong>The short version.</strong> Your recordings never reach us. Audioctor separates and
-    cleans them on your Mac, and works offline. What reaches us is what the shop needs: your account, your order, and the
-    Mac your key is for. There is no usage tracking inside the app.</p>
+    cleans them on your device, and works offline. What reaches us is what the shop needs (your account, your order, and the
+    device your key is for) and, once a day, counts of how the app was used: how many files, how long, which tools. Never
+    a file's name, its sound or its words. You can turn the counts off in the app.</p>
   </div>
 
   <h3>What reaches us</h3>
@@ -315,6 +316,16 @@
     many Macs run Audioctor; Cloudflare tells us the country, not the address.</li>
     <li><b>Signing in from the app.</b> When you press Sign in, Audioctor sends its machine ID and your Mac's name, and the
     page you open shows the same short code; once you connect, that Mac is linked to your account.</li>
+    <li id="audioctor-usage"><b>Usage counts.</b> Once a day while your device is online, Audioctor sends snowstar.company
+    what it counted that day: how many times it was opened and for how many minutes, how many files you opened and exported
+    and how long they run, and which tools you used on how many files (for example "Cure voice: 2 files"). With them go a
+    random number made by the app the first time it opened (not from your device and not from your account), the app's
+    version, its plan, your system's version and language, and the chip. Cloudflare tells us the country, not the address.
+    No file name, no sound, no words and no email are sent. The Mac app from our site also sends the one-way number from the
+    update check above, so a Mac that signed in shows as yours on our side; the App Store and Google Play editions send no
+    such number, and their counts are not linked to you. We use the counts to see which tools are used and what to fix;
+    they are not sold or shared. <i>Send usage counts</i> in the app's licence window (Settings on iPhone and Android) turns
+    them off, and what was counted and not yet sent is forgotten.</li>
   </ul>
 
   <h3>What stays on your Mac</h3>
@@ -326,7 +337,7 @@
   records are kept as the law requires (see <a href="#data-deletion">deleting your data</a>). The rest of this page, about
   accounts, sharing and your rights, applies to Audioctor too.</p>
 
-  <p class="upd">Audioctor section added 11 November 2026</p>
+  <p class="upd">Audioctor section added 11 November 2026; usage counts added 5 December 2026</p>
 
   <h2 id="data-deletion">Deleting your data</h2>
   <div class="card">

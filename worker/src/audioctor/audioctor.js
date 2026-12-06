@@ -568,7 +568,8 @@ export async function audioctorLatest(req, env) {
   const from = /^\d+\.\d+\.\d+$/.test(app) ? `?from=${app}` : '';
   // Windows PCs are not counted yet: audioctor_installs has no platform column, and a PC would read as a Mac.
   if (!win) await countInstall(env, req, sp, app).catch(() => {});
-  if (win) return json({ version: rel.version, platform: 'windows', url: `${PAGE}?get=free&os=win` }, 200, { 'cache-control': 'public, max-age=600' });
+  // Windows reads Free's rules from the same answer since 0.1.22 (2026-12-05): one source for both platforms
+  if (win) return json({ version: rel.version, platform: 'windows', url: `${PAGE}?get=free&os=win`, free: AUDIOCTOR_FREE_RULES }, 200, { 'cache-control': 'public, max-age=600' });
   return json({ version: rel.version, url: `${SITE}/apps/audioctor-changes.html${from}`, free: AUDIOCTOR_FREE_RULES }, 200, { 'cache-control': 'public, max-age=600' });
 }
 

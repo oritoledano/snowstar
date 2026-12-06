@@ -96,6 +96,8 @@ import { connectStart as audioctorConnectStart, connectInfo as audioctorConnectI
          connectPoll as audioctorConnectPoll } from './audioctor/audioctor-connect.js';
 // Apple's server notifications for Audioctor's App Store subscriptions (iPhone and Mac App Store; audioctor-appstore.js)
 import { appstoreNotification } from './audioctor/audioctor-appstore.js';
+// How every Audioctor app is used (a daily count, no content), and a plan given by hand (audioctor-usage.js)
+import { audioctorUsage, audioctorUsageAdmin, audioctorGift, audioctorGiftEnd, audioctorGifts } from './audioctor/audioctor-usage.js';
 import { listTrash, emptyTrash, restoreFromTrash } from './mutra/trash.js';
 import { reassignOwner, getOwner } from './mutra/ownership.js';
 import { listProfiles, saveProfile, uploadArtistPhoto, setManager, deleteProfile, approveClaim,
@@ -238,7 +240,8 @@ async function handle(req, env, ctx) {
   // Mac's own bearer secret and only ever moves that Mac's link (streamdaw.js).
   // /streamdaw/turn: the same relays, the same bearer secret; it only hands that Mac TURN credentials.
   // /streamdaw/macs/status: the same relays; it answers only whether that machine ID is connected to an account.
-  const CSRF_EXEMPT = new Set(['/streamdaw/presence-token', '/streamdaw/report', '/audioctor/report', '/streamdaw/telemetry', '/streamdaw/usage', '/streamdaw/live/register', '/streamdaw/turn', '/streamdaw/macs/status', '/creem/webhook', '/n/u', '/audioctor/connect/start', '/audioctor/connect/poll', '/appstore/notifications']);
+  // /audioctor/usage: every Audioctor app, once a day (no cookie); it only writes that copy's own counts.
+  const CSRF_EXEMPT = new Set(['/streamdaw/presence-token', '/streamdaw/report', '/audioctor/report', '/streamdaw/telemetry', '/streamdaw/usage', '/streamdaw/live/register', '/streamdaw/turn', '/streamdaw/macs/status', '/creem/webhook', '/n/u', '/audioctor/connect/start', '/audioctor/connect/poll', '/appstore/notifications', '/audioctor/usage']);
   if (method !== 'GET' && !CSRF_EXEMPT.has(path) && !originOk(req))
     return json({ error: 'bad_origin' }, 403);
 
@@ -578,6 +581,13 @@ async function handle(req, env, ctx) {
   if (path === '/ops/ledger' && method === 'GET') return opsLedger(req, env, await currentUser(req, env));
   if (path === '/ops/notes' && (method === 'GET' || method === 'POST')) return opsNotes(req, env, await currentUser(req, env));
   if (path === '/audioctor/admin' && method === 'GET') return audioctorAdmin(env, await currentUser(req, env));
+  // Every app's daily counts (no cookie, no Origin: CSRF-exempt, rate-limited), what the dashboard draws of them, and
+  // a plan given to an email from the dashboard (audioctor-usage.js)
+  if (path === '/audioctor/usage' && method === 'POST') return audioctorUsage(req, env);
+  if (path === '/audioctor/usage/admin' && method === 'GET') return audioctorUsageAdmin(req, env, await currentUser(req, env));
+  if (path === '/audioctor/gift' && method === 'GET') return audioctorGifts(env, await currentUser(req, env));
+  if (path === '/audioctor/gift' && method === 'POST') return audioctorGift(req, env, await currentUser(req, env));
+  if (path === '/audioctor/gift/end' && method === 'POST') return audioctorGiftEnd(req, env, await currentUser(req, env));
   if (path === '/audioctor/reconcile' && method === 'POST') return audioctorReconcile(req, env, await currentUser(req, env));
   // Creem's server, signed (creem-signature, HMAC of the body with the webhook secret): no cookie, no Origin.
   if (path === '/creem/webhook' && method === 'POST') return creemWebhook(req, env);
