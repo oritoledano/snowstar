@@ -7,7 +7,8 @@
 -- `install` is a random id the app makes the first time it opens (32 hex), from no hardware and no account. A Mac from
 -- the site also sends the machine hash its update check already sends (audioctor_installs), so the dashboard can show
 -- the account a Mac signed in with; the store builds send none (their App Privacy answer: not linked to you).
--- Nothing is deleted by the Worker; how long to keep it is Ori's call (the privacy page says what it says).
+-- Kept 24 months (Ori, 2026-12-06): src/shared/retention.js deletes a day row 24 months after it arrived, and a copy
+-- unseen for 24 months. privacy.html, "How long we keep it", says the same.
 --
 -- Apply once:  npx wrangler d1 execute snowstar-members --remote --file=schema-audioctor-usage.sql
 
