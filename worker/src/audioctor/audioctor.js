@@ -166,7 +166,7 @@ export async function audioctorCheckout(req, env) {
   const owns = await env.DB.prepare(
     `SELECT id FROM entitlements WHERE product = ? AND status = 'active' AND plan = 'lifetime' AND (user_id = ? OR email = ?) LIMIT 1`
   ).bind(PRODUCT, user.id, email).first().catch(() => null);
-  if (owns) return json({ error: 'owns_it', reason: 'You already own Audioctor. Get a key for another Mac on the unlock page.' }, 409);
+  if (owns) return json({ error: 'owns_it', reason: 'You already own Audioctor. On another device, press Sign in in the app with this email.' }, 409);
   const Cr = await creemMod();
   if (Cr.on(env)) return Cr.checkout(env, user, body);
   if (String(env.AUDIOCTOR_HYP_OPEN || '') !== '1') return json({ error: 'not_ready', reason: 'Buying opens soon. The free download is there now.' }, 503);
@@ -714,6 +714,8 @@ const keyLines = (k) => (keyHex(k).match(/.{1,64}/g) || []).join('\n');
 /* Keys: format, check and signing live in audioctor-keys.js (checkKey, mintKey). */
 const MIN_APP = '0.1.0';        // reads keys with an end and trusts the Worker's pair
 const firstName = (n) => String(n || '').trim().split(/\s+/)[0] || '';
+// What a device is called in a mail and on the devices page (audioctor_activations.platform, 2026-12-08)
+const DEVICE_WORD = { mac: 'Mac', windows: 'PC', ios: 'iPhone', android: 'Android phone' };
 const escHtml = (t) => String(t || '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 /* The mint command, ready to paste in Terminal on the owner's Mac. The name is what listeners
    see as the host; the email rides in the key for this Mac's licence panel only. */
@@ -772,17 +774,22 @@ async function insertOrder(env, { ref, userId, email, plan, amount, currency = '
 
 /* A key request for one Mac under one purchase: queued for minting, the owner told.
    From the page's activation form, and on its own when the purchase came from the app. */
-async function requestKey(env, { entId, email, machine, name, via }) {
+async function requestKey(env, { entId, email, machine, name, via, platform = null, device = null }) {
   // The name on a licence is what listeners see as the host: never an email address. A purchase
   // made in the app may come without one; then the part before the @ stands in.
   if (!name || name.includes('@')) name = String(email || '').split('@')[0] || 'Audioctor user';
   // Already issued for this machine? Hand back the same key rather than queueing a
   // duplicate — re-installing must not need a new request. (A Mac deactivated on the unlock page
   // asks again like a new one: it takes a place again.)
+  // A plan's key goes back with its Renewal line: a device signing in again (after Sign out, a reinstall) must still fetch
+  // its next month by itself (2026-12-08; the line was missing here, and such a device stopped at the key's end).
   const prior = await env.DB.prepare(
-    'SELECT status, key_text FROM audioctor_activations WHERE entitlement_id = ? AND machine_id = ?'
+    'SELECT status, key_text, renew_code FROM audioctor_activations WHERE entitlement_id = ? AND machine_id = ?'
   ).bind(entId, machine).first();
-  if (prior && prior.status === 'issued' && prior.key_text) return { status: 'issued', key: keyLines(prior.key_text) };
+  if (prior && prior.status === 'issued' && prior.key_text) {
+    await seen(env, entId, machine, platform, device);
+    return { status: 'issued', key: withRenewal(keyLines(prior.key_text), prior.renew_code) };
+  }
 
   // Monthly: its key ends when the entitlement does (seconds, as every table here; issueKey refuses a
   // key whose end differs): the paid month plus 3 days, moved on by each renewal (audioctor-subs.js).
@@ -817,6 +824,7 @@ async function requestKey(env, { entId, email, machine, name, via }) {
          status = CASE WHEN audioctor_activations.status = 'issued' THEN 'issued' ELSE excluded.status END`
     ).bind(entId, lc(email), machine, name, status, now()).run();
   }
+  await seen(env, entId, machine, platform, device);
 
   if (full) {
     try {
@@ -894,6 +902,15 @@ async function requestKey(env, { entId, email, machine, name, via }) {
   return { status: 'pending', soon: auto };
 }
 
+/* Which device this is, what it calls itself, and when it was last heard from (schema-audioctor-devices.sql, 2026-12-08):
+   for the devices page and the dashboard. Best effort: a key never fails over it. */
+async function seen(env, entId, machine, platform, device) {
+  await env.DB.prepare(
+    `UPDATE audioctor_activations SET platform = COALESCE(?, platform), device_name = COALESCE(?, device_name), seen_at = ?
+      WHERE entitlement_id = ? AND machine_id = ?`
+  ).bind(platform || null, device || null, now(), entId, machine).run().catch(() => {});
+}
+
 async function activeEntitlement(env, user) {
   return env.DB.prepare(
     `SELECT id, email, plan, expires_at FROM entitlements WHERE product = ? AND status = 'active'
@@ -929,7 +946,7 @@ export async function audioctorActivationStatus(env, user) {
   if (!ent) return json({ owned: false });
 
   const rows = (await env.DB.prepare(
-    `SELECT machine_id, status, key_text, serial, requested_at, issued_at, renew_code
+    `SELECT machine_id, status, key_text, serial, requested_at, issued_at, renew_code, platform, device_name, seen_at
        FROM audioctor_activations WHERE entitlement_id = ? ORDER BY requested_at DESC LIMIT 10`
   ).bind(ent.id).all().catch(() => env.DB.prepare(
     `SELECT machine_id, status, key_text, serial, requested_at, issued_at
@@ -1014,35 +1031,61 @@ async function issueKey(env, row, key, onlyPending, via = '') {
     : '';
   const renewHtml = monthly ? `This key runs to ${until}, 3 days past the ${each} you paid for. Audioctor ${subs.RENEW_APP} or newer fetches the next one by itself every ${each} while it is online: that is what the Renewal line is for. <a href="${subs.MANAGE_URL}">Manage or cancel</a>.<br>`
     : '';
+  // Signed in from the app (2026-12-08, Ori: the licence goes by the account, as on the iPhone): no key in the mail. The
+  // device has it, and Sign in on another device gets that one its own. The record, the plan, and where the devices are.
+  if (signedIn) {
+    const dev = DEVICE_WORD[row.platform] || 'device';
+    const named = row.device_name && !/^(iPhone|iPad)$/.test(row.device_name) ? ` (${row.device_name})` : '';
+    const planText = monthly ? `${planName}: it runs to ${until} and renews each ${each}; Audioctor picks up each new ${each} by itself while it is online. Manage or cancel: ${subs.MANAGE_URL}\n`
+      : 'Audioctor, yours for good.\n';
+    const planHtml = monthly ? `${escHtml(planName)}: it runs to <b>${until}</b> and renews each ${each}; Audioctor picks up each new ${each} by itself while it is online. <a href="${subs.MANAGE_URL}">Manage or cancel</a>.<br>`
+      : 'Audioctor, yours for good.<br>';
+    try {
+      await sendMail(env, {
+        to: row.email,
+        subject: `Audioctor is unlocked on your ${dev}`,
+        text: `${hi ? `Hi ${hi}, Audioctor` : 'Audioctor'} is unlocked on your ${dev}${named}: you signed in from the app, and it unlocked by itself. Nothing to do.\n\n`
+          + `Signed in as: ${row.email}\n` + planText
+          + `Another device? Install Audioctor there, press Sign in and use this email. Up to ${MAX_MACS} devices.\n`
+          + `Your devices (remove one to make room for another): ${UNLOCK_URL}\n\n${mailLinksText()}\n\n— Snowstar.Company`,
+        html: licenceMail({
+          title: 'Audioctor is unlocked',
+          intro: `${hi ? `Hi ${escHtml(hi)}, Audioctor` : 'Audioctor'} is unlocked on your ${dev}${escHtml(named)}: you signed in from the app, and it unlocked by itself. Nothing to do.`,
+          footer: `Signed in as <b>${escHtml(row.email)}</b><br>` + planHtml
+            + `Another device? Install Audioctor there, press <b>Sign in</b> and use this email. Up to ${MAX_MACS} devices.<br>`
+            + `<a href="${UNLOCK_URL}">Your devices</a>: remove one to make room for another.`,
+        }),
+      });
+    } catch {}
+    return { ok: true };
+  }
+  // A key asked for by machine ID (the devices page's form, a purchase from an app older than Sign in, the dashboard):
+  // Sign in first, the key for an app that has none.
   try {
     await sendMail(env, {
       to: row.email,
-      subject: signedIn ? 'Audioctor is unlocked on your Mac' : monthly ? `Your ${planName} key` : 'Your Audioctor key',
-      text: (signedIn
-            ? `${hi ? `Hi ${hi}, Audioctor` : 'Audioctor'} is unlocked on your Mac: you signed in from the app, and it took its key by itself. Nothing to do.\n\n`
-              + `Keep this email as your record. The key below is a spare: should you ever need it, paste it in the licence panel (Have a key from an email? Paste it).\n\n`
-            : `${hi ? `Hi ${hi}, your` : 'Your'} ${what} is ready.\n\n`
+      subject: monthly ? `Your ${planName} key` : 'Your Audioctor key',
+      text: `${hi ? `Hi ${hi}, your` : 'Your'} ${what} is ready.\n\n`
+          + `Audioctor 0.1.12 or newer: click the licence line at the bottom left of its window and press Sign in, with this email. It unlocks by itself; the key below is not needed.\n\n`
+          + `Audioctor 0.1.11 or older:\n`
           + `1. Open Audioctor and click the licence line at the bottom left of its window.\n`
           + `2. ${copy}\n`
-          + `3. Press Unlock.\n\n`)
+          + `3. Press Unlock.\n\n`
           + `${box}\n\n`
           + `Registered to: ${row.owner_name || row.email} · ${row.email}\n`
           + (serial ? `Serial: ${serial}\n` : '')
           + `Works on this Mac only: ${row.machine_id}\n`
           + renewText
           + `Needs Audioctor ${minApp} or newer. Older copy? Download the latest from your account first: ${ACCOUNT_URL}\n`
-          + `Another Mac? Get a key for it here: ${UNLOCK_URL}\n`
-          + `Keep this email: it is your licence. Lost it? The same page shows your keys when you sign in.\n\n${mailLinksText()}\n\n— Snowstar.Company`,
+          + `Another device? Press Sign in in Audioctor there, with this email. Your devices: ${UNLOCK_URL}\n\n${mailLinksText()}\n\n— Snowstar.Company`,
       html: licenceMail({
-        title: signedIn ? 'Audioctor is unlocked' : monthly ? `Your ${planName} key` : 'Your Audioctor key',
-        intro: signedIn
-          ? `${hi ? `Hi ${escHtml(hi)}, Audioctor` : 'Audioctor'} is unlocked on your Mac: you signed in from the app, and it took its key by itself${until ? `. Your plan runs to <b>${until}</b>, renewed each ${each}` : ''}. Nothing to do.`
-          : `${hi ? `Hi ${escHtml(hi)}, your` : 'Your'} key is ready${until ? `: Audioctor until <b>${until}</b>, renewed each ${each}` : ''}.`,
-        steps: signedIn ? ['Keep this email as your record. The key below is a spare: should you ever need it, paste it in the licence panel (<b>Have a key from an email? Paste it</b>).'] : [
-          'Open Audioctor and click <b>the licence line</b> at the bottom left of its window.',
-          monthly ? `Copy everything in the box below (all ${n} lines: the key <b>and its Renewal line</b>) and paste it into the box.`
-                  : `Copy the key below (all ${n} lines) and paste it into the box.`,
-          'Press <b>Unlock</b>.',
+        title: monthly ? `Your ${planName} key` : 'Your Audioctor key',
+        intro: `${hi ? `Hi ${escHtml(hi)}, your` : 'Your'} key is ready${until ? `: Audioctor until <b>${until}</b>, renewed each ${each}` : ''}.`,
+        steps: [
+          '<b>Audioctor 0.1.12 or newer:</b> click <b>the licence line</b> at the bottom left of its window and press <b>Sign in</b>, with this email. It unlocks by itself; the key below is not needed.',
+          '<b>0.1.11 or older:</b> click the licence line, '
+            + (monthly ? `copy everything in the box below (all ${n} lines: the key <b>and its Renewal line</b>)` : `copy the key below (all ${n} lines)`)
+            + ' into its box and press <b>Unlock</b>.',
         ],
         key: box,
         footer: `Registered to <b>${escHtml(row.owner_name || row.email)}</b> · ${escHtml(row.email)}<br>`
@@ -1050,8 +1093,7 @@ async function issueKey(env, row, key, onlyPending, via = '') {
           + `Works on this Mac only: <code>${escHtml(row.machine_id)}</code><br>`
           + renewHtml
           + `Needs Audioctor ${minApp} or newer. Older copy? <a href="${ACCOUNT_URL}">Download the latest</a> from your account first.<br>`
-          + `Another Mac? <a href="${UNLOCK_URL}">Get a key for it</a>.<br>`
-          + `Keep this email: it is your licence. Lost it? <a href="${UNLOCK_URL}">Sign in</a> to see your keys.`,
+          + `Another device? Press <b>Sign in</b> in Audioctor there, with this email. <a href="${UNLOCK_URL}">Your devices</a>.`,
       }),
     });
   } catch {}
@@ -1124,7 +1166,7 @@ export async function audioctorDeactivate(req, env, user) {
     if (!/no column|no such column|has no column/i.test(String(e && e.message))) throw e;
     res = await env.DB.prepare(sql(false)).bind(machine, PRODUCT, user.id, lc(user.email)).run();
   }
-  if (!(res.meta && res.meta.changes)) return json({ error: 'That Mac has no key on this account.' }, 404);
+  if (!(res.meta && res.meta.changes)) return json({ error: 'That device is not on this account.' }, 404);
   return json({ ok: true, status: 'deactivated' });
 }
 
@@ -1181,9 +1223,10 @@ function emailReceipt(env, to, link, machine, order) {
     paid ? `Paid: ${paid}${o.coupon ? ` (coupon ${o.coupon})` : ''}` : '',
     `Date: ${when}`,
   ].filter(Boolean);
-  const keyLine = machine
-    ? `Your key for this Mac (${machine}) arrives in a second email in a minute: paste it into Audioctor (the licence line at the bottom left of its window) and press Unlock.`
-    : `Get your key for each Mac you use on ${UNLOCK_URL} (sign in with this email).`;
+  // The licence goes by the account (2026-12-08, Ori: as on the iPhone): Sign in in the app with this email, no key to
+  // paste. A Mac older than Sign in (0.1.11 and before) that bought from inside the app still gets its key by email.
+  const keyLine = `Open Audioctor, click the licence line at the bottom left and press Sign in, with this email (${to}). It unlocks by itself, on up to ${MAX_MACS} of your devices.`
+    + (machine ? ` (Audioctor 0.1.11 or older: your key for this Mac arrives in a second email.)` : '');
   const text =
 `Thanks for getting Audioctor.
 
@@ -1201,7 +1244,7 @@ ${mailLinksText()}
 — Snowstar.Company`;
   const html = licenceMail({
     title: 'Welcome to Audioctor',
-    intro: 'Thanks for getting Audioctor. Your download is below; your key follows.',
+    intro: 'Thanks for getting Audioctor. Your download is below. Nothing to paste: you sign in.',
     steps: [
       'Download Audioctor and install the .pkg.',
       escHtml(keyLine),
@@ -1269,7 +1312,7 @@ export async function audioctorAdmin(env, user) {
        paid and cannot use what they bought until someone runs the keygen. */
     activations: (await soft(
       `SELECT a.id, a.email, a.machine_id, a.owner_name, a.status, a.serial,
-              a.requested_at, a.issued_at, a.expires_at
+              a.requested_at, a.issued_at, a.expires_at, a.platform, a.device_name, a.seen_at
          FROM audioctor_activations a
         ORDER BY (a.status IN ('pending','renewing','limit')) DESC, a.requested_at ASC LIMIT 100`))
       // The command for "by hand", the same as the [Admin] email's: the v2 pair, and the end a key

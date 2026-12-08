@@ -4461,6 +4461,12 @@
       ]) : '<p class="db-empty">None yet: the first count comes from 0.1.13.</p>'}</div>`;
   }
 
+  // A signed-in Audioctor device as the dashboard names it: its kind, what it calls itself, the start of its ID
+  const AD_DEVICE = { mac: 'Mac', windows: 'PC', ios: 'iPhone', android: 'Android' };
+  const adDevice = (r) => `<b>${esc(AD_DEVICE[r.platform] || 'device')}</b>`
+    + (r.device_name && !/^(iPhone|iPad)$/.test(r.device_name) ? ` · ${esc(r.device_name)}` : '')
+    + ` <code style="opacity:.55">${esc(String(r.machine_id || '').slice(0, 10))}</code>`;
+
   async function paintAudioctor(tab) {
     const d = await get('/audioctor/admin');
     const c = d.creem || { subs: [], live: {}, test: {} };
@@ -4518,16 +4524,31 @@
             { label: 'When', get: (r) => when(r.created_at, { time: true }) },
           ])}</div>`;
     } else if (tab === 'keys') {
-      body = `<div class="db-panel"><h2>Licence keys</h2>
-        <p class="db-empty" style="padding-top:0">Pending first: somebody has paid and cannot use the app
-          until the key is minted.</p>
-        ${table(d.activations || [], [
-          { label: 'Who', get: (r) => esc(r.owner_name || r.email) },
-          { label: 'Status', get: (r) => `<span class="pill${r.status === 'issued' ? ' good' : ''}">${esc(r.status)}</span>` },
-          { label: 'Machine', get: (r) => `<code>${esc(String(r.machine_id || '').slice(0, 18))}</code>` },
-          { label: 'Asked', get: (r) => when(r.requested_at, { time: true }) },
-          { label: 'Issued', get: (r) => when(r.issued_at) },
-        ])}</div>`;
+      /* Devices per account (2026-12-08, Ori: the licence goes by the account, as on the iPhone; tell an iPhone from a
+         Mac, a PC and an Android). The kind comes from the app's Sign in (audioctor-connect.js platformOf); a key asked
+         for by machine ID says "device". Waiting first: somebody has paid and that device is not unlocked yet. */
+      const acts = d.activations || [];
+      const waiting = acts.filter((r) => ['pending', 'renewing', 'limit'].includes(r.status));
+      const byAcct = new Map();
+      for (const r of acts) { const k = String(r.email || ''); if (!byAcct.has(k)) byAcct.set(k, []); byAcct.get(k).push(r); }
+      const listed = [...byAcct.values()].flatMap((list) => list.map((r, i) => ({ ...r, first: i === 0 })));
+      const pill = (r) => `<span class="pill${r.status === 'issued' ? ' good' : ''}">${esc(r.status === 'deactivated' ? 'removed' : r.status)}</span>`;
+      body = `${waiting.length ? `<div class="db-panel"><h2>Waiting <span class="pill">${waiting.length}</span></h2>
+          <p class="db-empty" style="padding-top:0">Somebody has paid and this device is not unlocked yet.</p>
+          ${table(waiting, [
+            { label: 'Who', get: (r) => esc(r.owner_name || r.email) },
+            { label: 'Device', get: adDevice },
+            { label: 'Status', get: pill },
+            { label: 'Asked', get: (r) => when(r.requested_at, { time: true }) },
+          ])}</div>` : ''}
+        <div class="db-panel"${waiting.length ? ' style="margin-top:14px"' : ''}><h2>Devices by account <span class="pill">${byAcct.size}</span></h2>
+          ${table(listed, [
+            { label: 'Account', get: (r) => r.first ? `<b>${esc(r.owner_name || r.email)}</b>${r.owner_name ? `<br><span style="opacity:.65">${esc(r.email)}</span>` : ''}` : '' },
+            { label: 'Device', get: adDevice },
+            { label: 'Status', get: pill },
+            { label: 'Last seen', get: (r) => when(r.seen_at || r.issued_at) },
+            { label: 'Since', get: (r) => when(r.issued_at || r.requested_at) },
+          ])}</div>`;
     } else if (tab === 'orders') {
       body = `
         <div class="db-cards">
@@ -4696,7 +4717,7 @@
           { label: 'State', get: state },
           { label: 'Given', get: (g) => when(g.created_at) },
           { label: 'Until', get: (g) => when(g.expires_at) },
-          { label: 'Devices', num: true, get: (g) => g.devices || '' },
+          { label: 'Devices', get: (g) => g.platforms ? esc(String(g.platforms).split(',').map((p) => ({ mac: 'Mac', windows: 'PC', ios: 'iPhone', android: 'Android' }[p] || 'device')).join(', ')) : (g.devices || '') },
           { label: '', get: (g) => g.status === 'active' ? `<button class="rv-btn" data-gend="${g.id}" type="button">End now</button>` : '' },
         ])}</div></div>`);
     const $id = (x) => document.getElementById(x);

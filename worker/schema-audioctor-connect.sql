@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS audioctor_connect (
   machine_id  TEXT NOT NULL,
   mac_name    TEXT,
   app_version TEXT,
+  platform    TEXT,                               -- mac | windows | ios | android (schema-audioctor-devices.sql)
   created_at  INTEGER NOT NULL,
   expires_at  INTEGER NOT NULL,
   user_id     TEXT,

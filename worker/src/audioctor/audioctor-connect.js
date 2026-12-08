@@ -5,7 +5,7 @@
  * there (password or Google, as everywhere on the site; the app never sees either), presses Connect, and the app gets
  * its key by itself. Without a plan the same page sells one, and the key comes the moment it is paid.
  *
- *   POST /audioctor/connect/start   {machine, app, name}   the app: {poll, url, short, expiresIn, every}
+ *   POST /audioctor/connect/start   {machine, app, name, platform}   the app: {poll, url, short, expiresIn, every}
  *        `poll` is the app's secret, sent only on poll; `url` carries a different public id (c) for the page, so a
  *        page address seen in a history never fetches anyone's key. `short` is shown in both, to match.
  *   POST /audioctor/connect/info    {c}                    the page: the Mac, the short code, who is signed in, owned
@@ -35,6 +35,21 @@ const shortCode = () => {
   const s = [...b].map((x) => ALPHA[x % ALPHA.length]).join('');
   return `${s.slice(0, 3)}-${s.slice(3)}`;
 };
+/* Which kind of device signs in (2026-12-08, Ori: tell an iPhone from a Mac, a PC and an Android): the app says so
+   (`platform`, from Mac 0.1.24, the PC build merged after it, iPhone 1.5); before that, what it calls itself and the
+   agent its network stack sends. Unknown stays null: the page and the dashboard then say "device". */
+const PLATFORMS = ['mac', 'windows', 'ios', 'android'];
+export function platformOf(req, b) {
+  const said = String((b && b.platform) || '').toLowerCase();
+  if (PLATFORMS.includes(said)) return said;
+  const ua = (req.headers.get('user-agent') || ''), name = String((b && b.name) || '');
+  if (/^(iPhone|iPad)\b/.test(name)) return 'ios';
+  if (/Android|okhttp|Dalvik/i.test(ua)) return 'android';
+  if (/Windows|WinINet|^JUCE/i.test(ua)) return 'windows';
+  if (/Darwin|Macintosh|Mac OS X|CFNetwork/i.test(ua)) return 'mac';
+  return null;
+}
+
 const WAIT = 15 * 60;          // a sign-in left unfinished this long is gone
 const BUY = 2 * 3600;          // signed in without a plan: this long to buy one, the app still waiting
 const PAGE = `${SD.SITE}/apps/audioctor-connect.html`;
@@ -55,9 +70,9 @@ export async function connectStart(req, env) {
   const name = String(b.name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 60) || null;
   const poll = urlsafe(24), page = urlsafe(16), short = shortCode(), t = now();
   await env.DB.prepare(
-    `INSERT INTO audioctor_connect (poll, page, short, machine_id, mac_name, app_version, created_at, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-  ).bind(poll, page, short, machine, name, app, t, t + WAIT).run();
+    `INSERT INTO audioctor_connect (poll, page, short, machine_id, mac_name, app_version, platform, created_at, expires_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(poll, page, short, machine, name, app, platformOf(req, b), t, t + WAIT).run();
   return json({ poll, url: `${PAGE}?c=${page}`, short, expiresIn: WAIT, every: 2 });
 }
 
@@ -70,7 +85,7 @@ export async function connectInfo(req, env) {
   const user = await currentUser(req, env).catch(() => null);
   const ent = user ? await SD.activeEntitlement(env, user) : null;
   return json({
-    short: r.short, mac: r.mac_name, app: r.app_version,
+    short: r.short, mac: r.mac_name, app: r.app_version, platform: r.platform || null,
     expired: r.expires_at <= now() && !r.done_at, done: !!r.done_at,
     approved: !!r.user_id, mine: !!(user && r.user_id === user.id),
     signedIn: !!user, email: user ? user.email : null,
@@ -107,7 +122,8 @@ export async function connectPoll(req, env) {
   const ent = await SD.activeEntitlement(env, user);
   if (!ent) return json(r.expires_at <= now() ? { status: 'expired' } : { status: 'no_plan', email: r.email });
   const name = await env.DB.prepare('SELECT name FROM users WHERE id = ?').bind(r.user_id).first().catch(() => null);
-  const got = await SD.requestKey(env, { entId: ent.id, email: ent.email, machine, name: name && name.name, via: 'connect' });
+  const got = await SD.requestKey(env, { entId: ent.id, email: ent.email, machine, name: name && name.name, via: 'connect',
+                                         platform: r.platform || null, device: r.mac_name || null });
   if (got.status === 'issued') {
     await env.DB.prepare('UPDATE audioctor_connect SET done_at = ? WHERE poll = ?').bind(now(), r.poll).run();
     return json({ status: 'issued', key: got.key, email: ent.email, plan: ent.plan });

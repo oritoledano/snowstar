@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Unlock Audioctor on your Mac | Snowstar</title>
-<meta name="description" content="Have a plan? Sign in, paste your Mac's machine ID and get the key that lifts the Free limits on it.">
+<title>Your Audioctor devices | Snowstar</title>
+<meta name="description" content="Audioctor goes by your account: press Sign in in the app. See your devices here, and remove one to make room.">
 <!-- An owner's page, not a sale page: it stays out of search results. -->
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://snowstar.company/apps/audioctor-unlock.html">
@@ -19,6 +19,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/account.css?v=19">
 <link rel="stylesheet" href="../css/streamdaw.css?v=12">
+<!-- the devices list (2026-12-08): the licence goes by the account; a key by machine ID only for apps older than Sign in -->
+<style>
+  .devs li{gap:4px 14px}
+  .devs .dv{display:flex;flex-direction:column;min-width:0;flex:1 1 240px}
+  .devs .dv b{font-size:16px}
+  .devs .dv small{color:var(--muted);font-size:13px}
+  .devs .dv code{opacity:.55;font-size:11px}
+  .devs .none{color:var(--ink-2)}
+  .ul-old{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+  .ul-old summary{cursor:pointer;font-weight:600;color:var(--ink-2)}
+  .ul-old ol{margin:14px 0 6px 20px;color:var(--ink-2)}
+  .ul-old ol li{margin:0 0 6px}
+</style>
 </head>
 <body>
 
@@ -36,21 +49,15 @@
 <section class="ul-main" id="unlock">
   <div class="wrap">
     <p class="kicker" data-txt="audioctor-unlock.kicker">Your licence</p>
-    <h1 data-txt="audioctor-unlock.title">Unlock your Mac.</h1>
-    <p class="ul-lead" data-txt="audioctor-unlock.lead">Each key is made for one Mac. Getting yours takes a minute.</p>
-
-    <ol class="ul-steps">
-      <li data-txt="audioctor-unlock.step1">In Audioctor, click <b>the licence line</b> at the bottom left of its window and press <b>Copy</b> next to This Mac.</li>
-      <li data-txt="audioctor-unlock.step2">Paste it below and press <b>Request my key</b>.</li>
-      <li data-txt="audioctor-unlock.step3">Copy the key, paste it into the same panel and press <b>Unlock</b>.</li>
-    </ol>
+    <h1 data-txt="audioctor-unlock.devices.title">Your devices.</h1>
+    <p class="ul-lead" data-txt="audioctor-unlock.devices.lead">Audioctor goes by your account. On a Mac, a PC or an iPhone, open Audioctor, click <b>the licence line</b> and press <b>Sign in</b> with your email: it unlocks by itself. Up to 2 devices; remove one here to make room for another.</p>
 
     <!-- One panel shows at a time (js/audioctor-unlock.js): checking, signed out, no plan, owner. -->
     <div class="panel" id="ulWait"><p data-txt="audioctor-unlock.wait">Checking your account…</p></div>
 
     <div class="panel" id="ulAnon" hidden>
       <h2 data-txt="audioctor-unlock.anon.title">Sign in first.</h2>
-      <p data-txt="audioctor-unlock.anon.text">Use the email you bought Audioctor with. Your key and your Macs are kept with that account.</p>
+      <p data-txt="audioctor-unlock.devices.anon">Use the email your plan is on. Your plan and your devices are kept with that account.</p>
       <div class="cta">
         <button class="btn ink" type="button" id="ulSignin"><span data-txt="audioctor-unlock.anon.signin">Sign in</span></button>
         <a class="btn ghost" href="audioctor.html#pricing"><span data-txt="audioctor-unlock.anon.cta-prices">See the prices</span></a>
@@ -67,7 +74,17 @@
     </div>
 
     <div class="panel" id="ulOwner" hidden>
-      <h2 data-txt="audioctor-unlock.owner.title">Get a key.</h2>
+      <h2 data-txt="audioctor-unlock.devices.h2">Signed in on</h2>
+      <ul class="macs devs" id="macs"></ul>
+      <p class="lmsg" id="devMsg" role="status" aria-live="polite"></p>
+      <p class="ul-fine" data-txt="audioctor-unlock.devices.fine">A plan covers the devices you use yourself, up to 2. Need more? Write to <a href="mailto:hello@snowstar.company">hello@snowstar.company</a>.</p>
+      <details class="ul-old" id="ulOld">
+      <summary data-txt="audioctor-unlock.old.summary">Audioctor 0.1.11 or older? Get a key by machine ID</summary>
+      <ol>
+        <li data-txt="audioctor-unlock.old.step1">In Audioctor, click <b>the licence line</b> at the bottom left of its window and press <b>Copy</b> next to This Mac.</li>
+        <li data-txt="audioctor-unlock.old.step2">Paste it below and press <b>Request my key</b>.</li>
+        <li data-txt="audioctor-unlock.old.step3">Copy the key, paste it into the same panel and press <b>Unlock</b>. Simpler: update Audioctor, and press Sign in.</li>
+      </ol>
       <div id="licForm">
         <div class="field">
           <label for="licName" data-txt="audioctor-unlock.owner.name">Name on the licence</label>
@@ -85,14 +102,10 @@
         <textarea id="licKey" readonly rows="6" spellcheck="false" aria-label="Your licence key"></textarea>
         <div class="cta"><button class="btn ink sm" type="button" id="licCopy">Copy key</button><button class="btn ghost sm" type="button" id="licAnother">Another Mac</button></div>
       </div>
-      <div class="keybox" id="macsWrap" hidden>
-        <p><b data-txt="audioctor-unlock.macs.title">Your Macs</b></p>
-        <ul class="macs" id="macs"></ul>
-      </div>
-      <p class="ul-fine" data-txt="audioctor-unlock.owner.fine">A purchase covers the Macs you use yourself: keys for the first two are made automatically. For more, write to <a href="mailto:hello@snowstar.company">hello@snowstar.company</a>.</p>
+      </details>
     </div>
 
-    <p class="ul-fine" data-txt="audioctor-unlock.fine">The machine ID is on the licence line of Audioctor, on the Mac you want to unlock. <a href="audioctor-terms.html">Licence terms</a>.</p>
+    <p class="ul-fine"><a href="audioctor-terms.html">Licence terms</a>.</p>
   </div>
 </section>
 </main>
@@ -113,7 +126,7 @@
 <script src="../js/account.js?v=3"></script>
 <script src="../js/account-ui.js?v=32"></script>
 <script src="../js/site-edit.js?v=29"></script>
-<script src="../js/audioctor-unlock.js?v=1"></script>
+<script src="../js/audioctor-unlock.js?v=2"></script>
 <script src="../js/consent.js?v=1"></script>
 <!-- visit tracking, after consent.js so snowConsent exists when it reads it -->
 <script src="../js/mutra-track.js?v=5"></script>

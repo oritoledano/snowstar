@@ -1,5 +1,8 @@
-/* ═══════════ Audioctor unlock page (apps/audioctor-unlock.html), Audioctor's (js/streamdaw-unlock.js) ═══════════════
-   An owner turns a machine ID into a key. This lived in the sale page's pricing
+/* ═══════════ Audioctor devices page (apps/audioctor-unlock.html), Audioctor's (js/streamdaw-unlock.js) ══════════════
+   Since 2026-12-08 (Ori: the licence goes by the account, as on the iPhone) the page lists the devices signed in to
+   the plan (Mac, PC, iPhone, Android: the app says which when it signs in), each with Remove to free its place. Asking
+   for a key by machine ID stays, folded away, for apps older than Sign in (0.1.11 and before).
+   Before: an owner turned a machine ID into a key. This lived in the sale page's pricing
    section ("Unlock your Mac.") until 2026-10-10; it moved here so the sale page
    sells, and owners have a page of their own (linked from the sale page, its
    footer, and the account menu's Audioctor entry).
@@ -55,6 +58,7 @@
     acts = d.activations || [];
     drawMacs();
     const mac = forMac(), field = $('licMachine');
+    if (mac) $('ulOld').open = true;               // came from an old app's Get a plan: its machine ID is in hand
     if (mac && field && !field.value) field.value = mac;
     // Came for a Mac that already has its key: show it straight away.
     const here = mac && acts.find((a) => a.machine_id === mac && a.status === 'issued' && a.key_text);
@@ -64,40 +68,39 @@
   }
 
   function when(t) { if (!t) return ''; const d = new Date(Number(t) * 1000); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); }
+  // A device: its kind (from the app's Sign in), what it calls itself, when it signed in and was last heard from
+  const KIND = { mac: 'Mac', windows: 'PC', ios: 'iPhone', android: 'Android' };
+  const named = (a) => (a.device_name && !/^(iPhone|iPad)$/.test(a.device_name) ? a.device_name : '');
+  const label = (a) => (KIND[a.platform] || 'Device') + (named(a) ? ' · ' + named(a) : '');
   function drawMacs() {
-    const wrap = $('macsWrap'), list = $('macs'); if (!wrap || !list) return;
-    if (!acts.length) { wrap.hidden = true; return; }
-    wrap.hidden = false;
-    list.innerHTML = acts.map((a, i) => {
-      const st = a.status === 'issued' ? 'Key issued' + (a.issued_at ? ' ' + when(a.issued_at) : '')
-        : a.status === 'pending' ? 'Key being made'
-        : a.status === 'limit' ? 'Over the 2-Mac limit'
-        : a.status === 'deactivated' ? 'Deactivated' : esc(a.status || '');
-      return '<li><code>' + esc(a.machine_id) + '</code><span class="st ' + esc(a.status) + '">' + st + '</span>'
-        + (a.status === 'issued' && a.key_text ? '<button class="btn ghost sm" type="button" data-show="' + i + '">Show key</button>' : '')
-        + (a.status === 'issued' || a.status === 'pending' ? '<button class="btn ghost sm" type="button" data-off="' + i + '">Deactivate</button>' : '') + '</li>';
+    const list = $('macs'); if (!list) return;
+    const live = acts.map((a, i) => ({ a, i })).filter(({ a }) => ['issued', 'renewing', 'pending', 'limit'].includes(a.status));
+    if (!live.length) { list.innerHTML = '<li class="none">No device yet. Open Audioctor, click the licence line and press Sign in with this email.</li>'; return; }
+    list.innerHTML = live.map(({ a, i }) => {
+      const st = a.status === 'pending' ? 'Unlocking…'
+        : a.status === 'limit' ? 'Over the 2-device limit: remove another, then press Sign in on it again'
+        : 'Signed in ' + when(a.issued_at || a.requested_at) + (a.seen_at ? ' · last seen ' + when(a.seen_at) : '');
+      return '<li><span class="dv"><b>' + esc(label(a)) + '</b><small>' + esc(st) + '</small><code>' + esc(a.machine_id) + '</code></span>'
+        + '<button class="btn ghost sm" type="button" data-off="' + i + '">Remove</button></li>';
     }).join('');
   }
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-show]'); if (!b) return;
-    const a = acts[Number(b.dataset.show)]; if (a && a.key_text) showKey(a.key_text, a.machine_id);
-  });
-  // Deactivate: frees this Mac's place (2 per purchase) for another Mac. A key works offline, so
-  // the one on that Mac cannot be taken back: say so plainly.
+  function devMsg(t, kind) { const m = $('devMsg'); if (m) { m.textContent = t; m.className = 'lmsg' + (kind ? ' ' + kind : ''); } }
+  // Remove: frees the device's place (2 per plan) at once, and a plan stops renewing there. A key works offline, so the
+  // device keeps what it has until its end, or until Sign out there: say so plainly.
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-off]'); if (!b) return;
     const a = acts[Number(b.dataset.off)]; if (!a) return;
-    if (!confirm('Deactivate ' + a.machine_id + '?\n\nThis frees its place, so another Mac can have a key. '
-      + 'Audioctor on that Mac keeps the key it has: remove it there, on the licence line. A key with an end is not renewed.')) return;
+    if (!confirm('Remove ' + label(a) + '?\n\nIts place is free for another device at once, and a plan stops renewing there. '
+      + 'To stop Audioctor on it now, press Sign out in its licence window.')) return;
     b.disabled = true;
     try {
       const r = await fetch('/api/audioctor/deactivate', { method: 'POST', credentials: 'include',
         headers: { 'content-type': 'application/json' }, body: JSON.stringify({ machineId: a.machine_id }) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { licMsg(d.error || 'That did not go through.', 'bad'); b.disabled = false; return; }
-      licMsg(a.machine_id + ' is deactivated: its place is free for another Mac.', 'ok');
+      if (!r.ok) { devMsg(d.error || 'That did not go through.', 'bad'); b.disabled = false; return; }
+      devMsg(label(a) + ' is removed: its place is free for another device.', 'ok');
       refresh();
-    } catch (err) { licMsg('Network trouble. Try again.', 'bad'); b.disabled = false; }
+    } catch (err) { devMsg('Network trouble. Try again.', 'bad'); b.disabled = false; }
   });
 
   function licMsg(t, kind) { const m = $('licMsg'); if (m) { m.textContent = t; m.className = 'lmsg' + (kind ? ' ' + kind : ''); } }

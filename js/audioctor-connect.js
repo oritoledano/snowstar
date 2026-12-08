@@ -16,7 +16,7 @@
   const q = new URLSearchParams(location.search);
   const c = q.get('c') || '';
   const ios = q.get('from') === 'ios';
-  const DEV = ios ? 'iPhone' : 'Mac';
+  let DEV = ios ? 'iPhone' : 'Mac';           // a PC once the Worker says so (connect/info's platform, 2026-12-08)
   const PANELS = ['cnWait', 'cnBad', 'cnAnon', 'cnAsk', 'cnPlans', 'cnNoPlan', 'cnDone', 'cnPaying'];
   const NOPLAN = ios ? 'cnNoPlan' : 'cnPlans';
   if (ios) {
@@ -41,6 +41,7 @@
     await ready();
     const { status, d } = await post('/api/audioctor/connect/info', { c }).catch(() => ({ status: 0, d: {} }));
     if (status !== 200) { show('cnBad'); return; }
+    if (d.platform === 'windows' && !ios) { DEV = 'PC'; $('cnKicker').textContent = 'Audioctor on your PC'; }
     fill('cnMacName', d.mac || 'your ' + DEV);
     fill('cnEmail', d.email || '');
     $('cnShort').textContent = d.short || '';

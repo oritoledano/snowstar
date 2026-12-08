@@ -358,7 +358,7 @@ export async function renewalNotices(env, t = now()) {
   for (const s of rows) {
     const day = dayOf(s.next_billed_at || s.period_end), price = usd(SD.PLANS.year.usdCents);
     await sendMail(env, { to: s.email, subject: `Your Audioctor year renews on ${day}`,
-      text: `Your Audioctor Yearly renews on ${day}, for ${price}. Nothing to do if you want to keep it: your Mac picks up its new key by itself.\n\n`
+      text: `Your Audioctor Yearly renews on ${day}, for ${price}. Nothing to do if you want to keep it: Audioctor picks up the new year by itself on every device you signed in on.\n\n`
           + `To stop it, cancel in your account before that day: ${SD.ACCOUNT_URL}\nWhat you paid for runs to its end, and Audioctor then stays on the Free plan.\n\n`
           + `${SD.mailLinksText()}\n\n— Snowstar.Company` }).then(() => { sent++; }).catch(() => {});
   }

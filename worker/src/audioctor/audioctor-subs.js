@@ -579,6 +579,8 @@ export async function audioctorLicenceRefresh(req, env) {
   ).bind(machine).all()).results) || [];
   const row = rows.find((r) => safeEqual(String(r.renew_code), code));
   if (!row) return json({ error: 'unknown' }, 403);
+  // Last heard from, for the devices page (schema-audioctor-devices.sql, 2026-12-08)
+  await env.DB.prepare('UPDATE audioctor_activations SET seen_at = ? WHERE id = ?').bind(now(), row.id).run().catch(() => {});
   let s = await env.DB.prepare('SELECT * FROM audioctor_subscriptions WHERE entitlement_id = ?').bind(row.entitlement_id).first();
   let plan = 'monthly';
   // A reseller's subscription: the same answer, from its own row (Creem bills; nothing is charged here).

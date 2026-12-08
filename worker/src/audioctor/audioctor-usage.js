@@ -192,7 +192,9 @@ export async function audioctorGifts(env, user) {
   if (!user || !user.admin) return json({ error: 'forbidden' }, 403);
   return json({ gifts: ((await env.DB.prepare(
     `SELECT e.id, e.email, e.status, e.created_at, e.expires_at, e.revoked_at, e.ext_ref,
-            (SELECT COUNT(*) FROM audioctor_activations a WHERE a.entitlement_id = e.id AND a.status = 'issued') AS devices
+            (SELECT COUNT(*) FROM audioctor_activations a WHERE a.entitlement_id = e.id AND a.status = 'issued') AS devices,
+            (SELECT GROUP_CONCAT(COALESCE(a.platform, '?')) FROM audioctor_activations a
+              WHERE a.entitlement_id = e.id AND a.status IN ('issued','renewing')) AS platforms
        FROM entitlements e WHERE e.product = 'audioctor' AND e.source = 'comp' ORDER BY e.created_at DESC LIMIT 200`
   ).all().catch(() => ({ results: [] }))).results) || [] });
 }

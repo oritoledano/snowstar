@@ -49,12 +49,13 @@
     const openAuth = window.SnowstarOpenAuth || window.MutraOpenAuth;
     if (!openAuth) { say('Sign-in is loading. One moment, then try again.', false); return; }
     if (window.SnowstarAuthResume) window.SnowstarAuthResume(resume);
-    openAuth('signup', 'Your plan and your keys are kept with a free Snowstar account.', 'app');
+    openAuth('signup', 'Your plan and your devices are kept with a free Snowstar account.', 'app');
   }
 
-  const thanks = () => '<b>Audioctor is yours. Thank you.</b> Your receipt comes by email. ' + (forMac()
-    ? 'Your key for this Mac comes by email in a minute: paste it in the licence line at the bottom left of Audioctor’s window.'
-    : '<a href="audioctor-unlock.html">Get your key for a Mac</a>.');
+  // The licence goes by the account (2026-12-08): Sign in in the app. A Mac older than Sign in still gets a key by email.
+  const thanks = () => '<b>Audioctor is yours. Thank you.</b> Your receipt comes by email. '
+    + 'Open Audioctor, click the licence line at the bottom left and press <b>Sign in</b> with this email: it unlocks by itself. '
+    + (forMac() ? '(Audioctor 0.1.11 or older: your key comes by email in a minute.)' : '<a href="audioctor-unlock.html">Your devices</a>.');
   async function buy(plan, button) {
     await ready();
     const M = acct();
