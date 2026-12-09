@@ -797,11 +797,13 @@
   });
 })();
 </script>
-<!-- After the free download starts (js/audioctor-free.js): what to do when it lands. -->
+<!-- After the free download starts (js/audioctor-free.js): what to do when it lands. And before it, on a Mac older than
+     macOS 14 (data-hint-os="old", 2026-12-09): the version, and Download anyway for another Mac. -->
 <div class="dl-hint" id="dlHint" role="status" hidden>
   <img class="dl-ic" src="audioctor-icon-128.png" width="40" height="40" alt="">
   <p data-hint-os="mac"><b>Audioctor is downloading.</b> Open it, press Continue, then open Audioctor from Applications. The first launch fetches its sound models (2.3 GB, once).</p>
   <p data-hint-os="win" hidden><b>Audioctor is downloading.</b> Open it. If Windows says it protected your PC, click More info, then Run anyway. The first launch fetches its sound models (1.7 GB, once).</p>
+  <p data-hint-os="old" hidden><b>This Mac runs macOS <span id="dlOldVer"></span>.</b> Audioctor needs macOS 14 Sonoma or later; Macs from 2018 on can update to it in Software Update. <a href="/api/audioctor/download/free" id="dlAnyway">Download anyway</a>, for another Mac.</p>
   <p data-hint-os="android" hidden><b>Audioctor is downloading.</b> Open it from your downloads. If Android asks, allow your browser to install unknown apps. The first launch fetches its sound models (1.6 GB, once; Wi-Fi is best).</p>
   <button type="button" id="dlHintX" aria-label="Close">×</button>
 </div>
@@ -812,7 +814,7 @@
 <script src="../js/account-ui.js?v=34"></script>
 <script src="../js/site-edit.js?v=29"></script>
 <script src="../js/audioctor-plans.js?v=3"></script>
-<script src="../js/audioctor-free.js?v=5"></script>
+<script src="../js/audioctor-free.js?v=6"></script>
 <script src="../js/audioctor-ab.js?v=11"></script>
 <script src="../js/consent.js?v=1"></script>
 <!-- visit tracking, after consent.js so snowConsent exists when it reads it -->

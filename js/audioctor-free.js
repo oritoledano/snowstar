@@ -13,7 +13,12 @@
    first. An unlabelled Download button there opens the App Store on an iPhone or iPad, and the stores on Android.
    Android (2026-11-26, Ori: "Yes, free beta"): until Google Play has it, the site's APK (data-os="android", ?os=android),
    the same free account first. On an Android phone the unlabelled buttons lead to its section (#android), where the
-   install steps are; the APK itself is not for a computer to run, but a computer may take it to pass on. */
+   install steps are; the APK itself is not for a computer to run, but a computer may take it to pass on.
+   A Mac too old for it (2026-12-09, Ori: "yes, warning"): the one Mac file runs on Intel and Apple silicon alike, so the
+   chip needs no asking, but it needs macOS 14 (its installer refuses anything older, app/package.sh). Pressing a Mac
+   button on an older Mac says so first, with Download anyway for another Mac, before the sign-up and before the file.
+   Chrome and Edge tell the version (userAgentData); Safari and Firefox freeze it at 10.15.7, and only a Safari of 16 or
+   earlier proves it (16 came with macOS 13), so most of those are still stopped by the installer alone. */
 (function () {
   'use strict';
   const FREE_DL = '/api/audioctor/download/free', KEY = 'ad_free_dl', FROM = 'ad_free_from', OS = 'ad_free_os', FOR = 15 * 60 * 1000;
@@ -23,6 +28,20 @@
   const device = () => { const ua = navigator.userAgent || ''; if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'ios'; return /Android/i.test(ua) ? 'android' : ''; };
   const dev = device();
   const winUA = () => { try { const d = navigator.userAgentData; return d ? /win/i.test(d.platform || '') : /Windows|Win64|WOW64/i.test(navigator.userAgent || ''); } catch (e) { return false; } };
+  // { label } when this Mac is known to run something older than macOS 14, else null. Asked once.
+  const macOld = (async () => {
+    const ua = navigator.userAgent || '';
+    if (dev || winUA() || !/Macintosh/i.test(ua)) return null;
+    try {
+      const d = navigator.userAgentData;
+      if (d && d.getHighEntropyValues) {
+        const m = /^(\d+)\.(\d+)/.exec((await d.getHighEntropyValues(['platformVersion'])).platformVersion || '');
+        if (m) return +m[1] < 14 ? { label: m[1] + '.' + m[2] } : null;
+      }
+    } catch (e) {}
+    const s = /Version\/(\d+)[\d.]* (Mobile\/\S+ )?Safari/.exec(ua);
+    return s && !/Chrome|Chromium|Edg|OPR|Firefox|FxiOS|CriOS/.test(ua) && +s[1] <= 16 ? { label: '13 or earlier' } : null;
+  })();
   const OSES = ['win', 'mac', 'android'];
   const osOk = (o) => OSES.includes(o);
   const osFor = (a) => { const o = a && a.dataset ? a.dataset.os : ''; return osOk(o) ? o : (winUA() ? 'win' : 'mac'); };
@@ -65,6 +84,14 @@
     h.hidden = false;
     if (x && !x.dataset.on) { x.dataset.on = '1'; x.addEventListener('click', () => { h.hidden = true; }); }
   }
+  function warnOld(old, src) {
+    const v = $('dlOldVer'), y = $('dlAnyway');
+    if (!v || !y) { go(src, 'mac'); return; }
+    v.textContent = old.label;
+    track('free_download_old_mac', { from: clean(src) || 'page', macos: old.label });
+    y.onclick = (e) => { e.preventDefault(); $('dlHint').hidden = true; go(src, 'mac'); };
+    hint('old');
+  }
   function ifWanted() { if (wants() && signedIn()) start(); }
   function ask(src, os) {
     const open = window.SnowstarOpenAuth || window.MutraOpenAuth;
@@ -106,11 +133,13 @@
     const d = $('android'), t = dev === 'android' && d ? d : $('download');
     if (t) t.scrollIntoView({ behavior: 'smooth', block: t === d ? 'start' : 'center' });
   }
-  document.querySelectorAll('[data-free-dl]').forEach((a) => a.addEventListener('click', (e) => {
+  document.querySelectorAll('[data-free-dl]').forEach((a) => a.addEventListener('click', async (e) => {
     e.preventDefault();
     const d = a.closest('dialog'); if (d && d.open) d.close();   // the waitlist card's link: the sign-up can't open under a modal
     const os = osFor(a);
     if (dev && os !== 'android') { toStores(); return; }   // a phone can't run the Mac or Windows file
+    const old = os === 'mac' ? await macOld : null;
+    if (old) { warnOld(old, 'page'); return; }
     go('page', os);
   }));
   document.querySelectorAll('[data-plan]').forEach((b) => b.addEventListener('click', () => keep(false)));
@@ -123,6 +152,8 @@
     }
     if (!wants()) return;
     if (dev && osWish() !== 'android') { keep(false); if (direct) toStores(); return; }   // a phone can't run the Mac or Windows file
+    const old = direct && osWish() === 'mac' ? await macOld : null;   // a link from elsewhere: no button said it yet
+    if (old) { const src = from(); keep(false); warnOld(old, src); return; }
     await ready();
     const M = acct(); if (M && M.onChange) M.onChange(ifWanted);   // e.g. back from Google
     if (signedIn()) start(); else if (direct) ask();
