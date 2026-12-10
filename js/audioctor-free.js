@@ -42,6 +42,35 @@
     const s = /Version\/(\d+)[\d.]* (Mobile\/\S+ )?Safari/.exec(ua);
     return s && !/Chrome|Chromium|Edg|OPR|Firefox|FxiOS|CriOS/.test(ua) && +s[1] <= 16 ? { label: '13 or earlier' } : null;
   })();
+  // An Intel Mac (2026-12-10, Ori: "if someone comes from a Mac with an Intel processor, recognise it and offer it"):
+  // the one Mac file is for both chips, so the offer is to say so: the Mac buttons read "Download for Intel Mac" and a
+  // line under #download says it runs there (#dlIntel). Chrome and Edge tell the chip (userAgentData's architecture);
+  // Firefox names the graphics, and an Intel, AMD or NVIDIA GPU in a Mac is an Intel Mac's; Safari says "Apple GPU"
+  // either way, so an Intel Mac on Safari sees the usual buttons, and the same file serves it.
+  const macIntel = (async () => {
+    const ua = navigator.userAgent || '';
+    if (dev || winUA() || !/Macintosh/i.test(ua)) return false;
+    try {
+      const d = navigator.userAgentData;
+      if (d && d.getHighEntropyValues) { const v = await d.getHighEntropyValues(['architecture']); if (v.architecture) return /x86/i.test(v.architecture); }
+    } catch (e) {}
+    try {
+      const gl = document.createElement('canvas').getContext('webgl');
+      const x = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      const r = gl ? String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '') : '';
+      if (gl) { const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); }
+      if (/Apple (M\d|GPU)/i.test(r)) return false;
+      return /Intel|AMD|Radeon|NVIDIA|GeForce/i.test(r);
+    } catch (e) { return false; }
+  })();
+  macIntel.then((intel) => {
+    if (!intel) return;
+    document.querySelectorAll('a[data-os="mac"]').forEach((a) => {
+      const w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) if (/Download for Mac/.test(n.textContent)) n.textContent = n.textContent.replace('Download for Mac', 'Download for Intel Mac');
+    });
+    const n = document.getElementById('dlIntel'); if (n) n.hidden = false;
+  });
   const OSES = ['win', 'mac', 'android'];
   const osOk = (o) => OSES.includes(o);
   const osFor = (a) => { const o = a && a.dataset ? a.dataset.os : ''; return osOk(o) ? o : (winUA() ? 'win' : 'mac'); };

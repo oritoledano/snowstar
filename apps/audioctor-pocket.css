@@ -1,0 +1,135 @@
+/* ═══════════ Audioctor on iPhone, as a scene (2026-12-10) ═══════════════════════════════════════════════════════
+   apps/audioctor.html #iphone, after the hero (Ori: "a section that shows the app on mobile, on iPhone; as you scroll it
+   moves the Cure slider to 68% and then Boost to 75%; if someone stops on it, they can try it themselves, with Dalit's
+   video"). The phone is the iPhone app's main screen drawn in HTML from its own colours (mobile/Audioctor/App/
+   CureSlider.swift Potion, Theme.swift), js/audioctor-pocket.js moves it and plays the sound. Sizes are the phone's own
+   points (390 x 844); the whole phone is scaled with --pk-s. */
+.pocket{position:relative;background:radial-gradient(120% 70% at 72% 40%,rgba(155,123,255,.10),rgba(255,92,138,.05) 40%,transparent 70%),#070706;
+  border-top:1px solid rgba(255,255,255,.04)}
+.pocket-pin{position:relative;min-height:auto;padding:clamp(56px,7vw,96px) 0}
+.pocket-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(28px,5vw,80px);align-items:center;max-width:var(--maxw);margin:0 auto;padding:0 var(--gut)}
+.pocket-copy{max-width:520px}
+.pocket-copy .kicker{justify-content:flex-start}
+.pocket-copy h2{font:600 clamp(34px,4.4vw,58px)/1.04 var(--serif);letter-spacing:-.02em;margin:10px 0 18px}
+.pocket-copy h2 em{font-style:italic;color:var(--lime)}
+.pocket-copy .pk-lead{font-size:clamp(16px,1.3vw,18.5px);line-height:1.55;color:var(--ink-2);max-width:470px}
+/* the two numbers the scroll sets, beside the words: they light as the phone reaches them */
+.pk-steps{list-style:none;display:grid;gap:10px;margin:24px 0 0;padding:0;max-width:460px}
+.pk-steps li{display:flex;align-items:baseline;gap:12px;padding:12px 14px;border:1px solid rgba(255,255,255,.07);border-radius:14px;
+  background:rgba(255,255,255,.02);color:var(--muted);transition:color .3s ease,border-color .3s ease,background .3s ease}
+.pk-steps li b{font:700 13px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;min-width:62px}
+.pk-steps li span{font-size:15px;line-height:1.45}
+.pk-steps li.on{color:var(--ink);border-color:rgba(200,242,58,.35);background:rgba(200,242,58,.05)}
+.pk-steps li.on b{color:var(--lime)}
+.pk-steps li[data-k="boost"].on{border-color:rgba(255,69,31,.45);background:rgba(255,69,31,.06)}
+.pk-steps li[data-k="boost"].on b{color:#ff7a4d}
+.pk-try{margin:20px 0 0;font:600 13px/1.4 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);opacity:.0;transition:opacity .4s ease}
+.pocket.pk-yours .pk-try{opacity:1;color:var(--gold,#ffd38a)}
+.pocket-copy .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.pocket-copy .store-soon{opacity:.6;pointer-events:none}
+.pk-credit{display:block;margin-top:14px;text-align:center;font-size:12.5px;color:var(--muted)}
+
+/* ── the phone ── */
+.pk-phone{--pk-s:.86;position:relative;width:calc(390px * var(--pk-s));height:calc(844px * var(--pk-s));margin:0}
+.pk-body{position:absolute;left:0;top:0;width:390px;height:844px;transform:scale(var(--pk-s));transform-origin:0 0;border-radius:58px;padding:11px;
+  background:linear-gradient(145deg,#3a3936,#141412 40%,#262522);box-shadow:0 0 0 1.5px #55534d,0 40px 90px -20px rgba(0,0,0,.9),0 0 120px -30px rgba(155,123,255,.35)}
+.pk-screen{position:relative;width:100%;height:100%;border-radius:47px;overflow:hidden;background:#0b0a08;color:#f3eddc;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",var(--sans);user-select:none;-webkit-user-select:none}
+.pk-island{position:absolute;left:50%;top:11px;width:118px;height:34px;margin-left:-59px;border-radius:20px;background:#000;z-index:4}
+.pk-mark{position:absolute;left:50%;top:54px;width:164px;height:auto;margin-left:-82px}
+.pk-media{position:absolute;left:14px;right:14px;top:108px;height:408px;border-radius:18px;background:#000;overflow:visible}
+.pk-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:18px;background:#000}
+/* Boost's heat behind the picture (ContentView: Lava(heat: boost)) */
+.pk-lava{position:absolute;inset:-14px;border-radius:26px;opacity:0;pointer-events:none;
+  background:radial-gradient(60% 55% at 50% 60%,rgba(255,69,31,.55),rgba(140,8,15,.35) 50%,transparent 75%);filter:blur(10px)}
+.pk-x{position:absolute;right:-8px;top:-10px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#1a1916;
+  box-shadow:0 0 0 1px rgba(255,255,255,.25);font:400 20px/1 system-ui;color:#f3eddc;z-index:2}
+.pk-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;padding:13px 20px 13px 16px;border:0;border-radius:40px;cursor:pointer;
+  background:rgba(11,10,8,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#f3eddc;font:700 13px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;
+  box-shadow:0 0 0 1px rgba(255,255,255,.18),0 10px 30px rgba(0,0,0,.6);z-index:3;transition:opacity .25s ease,transform .25s ease}
+.pk-play svg{width:22px;height:22px;fill:var(--lime,#c8f23a)}
+.pk-play:hover{transform:translate(-50%,-50%) scale(1.04)}
+.pocket.pk-yours .pk-play{animation:pkCall 1.6s ease-in-out infinite}
+@keyframes pkCall{50%{box-shadow:0 0 0 1px rgba(200,242,58,.7),0 0 34px rgba(200,242,58,.35)}}
+.pocket.pk-sound .pk-play{opacity:0;pointer-events:none}
+.pk-mute{position:absolute;left:10px;bottom:10px;z-index:3;display:none;align-items:center;gap:6px;padding:7px 11px;border:0;border-radius:20px;cursor:pointer;
+  background:rgba(11,10,8,.7);color:#f3eddc;font:700 11px/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+.pocket.pk-sound .pk-mute{display:flex}
+
+/* the slider's panel */
+.pk-panel{position:absolute;left:14px;right:14px;top:530px;height:106px;border-radius:18px;padding:0 18px;
+  background:linear-gradient(#1a1916,#121110);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.pk-row{position:absolute;left:18px;right:18px;top:20px;display:flex;align-items:center;gap:10px;font:600 13px/1 var(--cond);letter-spacing:.2em;color:rgba(243,237,220,.75)}
+.pk-pct{margin-left:auto;padding:5px 8px;border-radius:7px;background:linear-gradient(#070905,#11150a);box-shadow:inset 0 0 0 1px rgba(200,242,58,.25);
+  font:600 13px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.04em;color:#c8f23a;min-width:52px;text-align:center}
+.pk-bv{font:700 12px/1 var(--cond);letter-spacing:.16em;color:#ff7a4d;opacity:0;transition:opacity .25s ease;white-space:nowrap}
+.pk-row .pk-c{margin-left:auto}
+.pk-track{position:absolute;left:30px;right:30px;top:66px;height:22px;cursor:pointer;touch-action:none;outline:none}
+.pk-track::before{content:"";position:absolute;left:0;right:0;top:9px;height:4px;border-radius:4px;background:#2a2925}
+.pk-fill{position:absolute;left:0;top:9px;height:4px;border-radius:4px;width:0;
+  background:linear-gradient(90deg,#8271c5,#cd72a6 30%,#ff5c8a 60%,#ffd38a 85%,#c8f23a)}
+.pk-fill.hot{background:linear-gradient(90deg,#8271c5,#cd72a6 30%,#ff5c8a 60%,#ffd38a 80%,#ff451f)}
+.pk-thumb{position:absolute;left:0;top:-4px;width:46px;height:30px;margin-left:-23px;border-radius:16px;background:linear-gradient(#fff,#e8e4dc);
+  box-shadow:0 0 0 1px rgba(0,0,0,.25),0 0 18px 4px rgba(205,114,166,.55),0 0 34px 8px rgba(130,113,197,.35);transition:box-shadow .3s ease}
+.pk-thumb.hot{box-shadow:0 0 0 1px rgba(0,0,0,.25),0 0 18px 5px rgba(255,69,31,.7),0 0 40px 10px rgba(255,120,40,.4)}
+.pk-track:focus-visible .pk-thumb{outline:2px solid #c8f23a;outline-offset:3px}
+/* the thumb's constant magic, as the iPhone app's (mobile/Audioctor/App/CureSlider.swift, 2026-12-10, Ori: the site's
+   phone missed it): the Mac's halo in the potion's colours turning once in 4 s and breathing every 2 s, a gold glow
+   that grows toward Cure (--v, 0 .. 1), and over it (.pk-magic, js/audioctor-pocket.js) the flask's eleven bubbles
+   rising off the thumb and six gold glints */
+@property --pk-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+.pk-track{--v:0}
+.pk-magic{position:absolute;left:-40px;width:calc(100% + 80px);top:-107px;height:165px;pointer-events:none}
+.pk-halo{position:absolute;left:0;top:-12px;width:64px;height:46px;margin-left:-32px;border-radius:23px;pointer-events:none;
+  background:conic-gradient(from var(--pk-a),#ff5c8a,#ffd38a,#c8f23a,#3fd6c6,#9b7bff,#ff5c8a);filter:blur(4.5px);
+  animation:pkTurn 4s linear infinite,pkBreath 2s ease-in-out infinite}
+@keyframes pkTurn{to{--pk-a:360deg}}
+@keyframes pkBreath{0%,100%{opacity:calc(.7 + var(--v) * .25)}50%{opacity:calc(.38 + var(--v) * .25)}}
+.pk-fill{box-shadow:0 0 5px rgba(255,211,138,calc(.25 + var(--v) * .35))}
+.pk-thumb{box-shadow:0 0 0 1px rgba(0,0,0,.25),0 0 calc(8px + var(--v) * 8px) calc(1px + var(--v) * 3px) rgba(255,211,138,calc(.35 + var(--v) * .45)),0 1px 2px rgba(0,0,0,.4)}
+@media (prefers-reduced-motion:reduce){.pk-halo{animation:none;opacity:calc(.6 + var(--v) * .25)}.pk-magic{display:none}}
+
+/* Boost's tube, out of the thumb and over the picture */
+.pk-tube{position:absolute;left:0;bottom:12px;width:44px;height:200px;margin-left:-22px;border-radius:22px 22px 18px 18px;opacity:0;transform:scaleY(.2);transform-origin:50% 100%;
+  background:linear-gradient(90deg,rgba(255,255,255,.08),rgba(255,255,255,.02) 40%,rgba(255,255,255,.1));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35),0 0 30px rgba(255,69,31,.25);
+  transition:opacity .3s ease,transform .35s cubic-bezier(.2,1.4,.4,1);pointer-events:none;overflow:hidden;z-index:2}
+.pk-tube.up{opacity:1;transform:none;pointer-events:auto}
+.pk-liq{position:absolute;left:3px;right:3px;bottom:3px;height:0;border-radius:4px 4px 15px 15px;
+  background:linear-gradient(0deg,#8c080f,#e0261a 45%,#ff451f 75%,#ff9e33);box-shadow:0 0 22px rgba(255,69,31,.7)}
+.pk-liq::before{content:"";position:absolute;left:0;right:0;top:-3px;height:7px;border-radius:50%;background:#ffb347;opacity:.85}
+.pk-liq i{position:absolute;left:var(--x);bottom:0;width:var(--s);height:var(--s);border-radius:50%;box-shadow:inset 0 0 0 1.2px rgba(255,220,180,.85);
+  animation:pkBub var(--d) linear infinite;animation-delay:var(--dl)}
+@keyframes pkBub{from{transform:translateY(0);opacity:0}15%{opacity:1}to{transform:translateY(-170px);opacity:0}}
+.pk-tlbl{position:absolute;left:50%;bottom:220px;transform:translateX(-50%);text-align:center;white-space:nowrap;opacity:0;transition:opacity .3s ease;pointer-events:none;z-index:2}
+.pk-tlbl b{display:block;font:700 15px/1 var(--cond);letter-spacing:.22em;color:#f3eddc;text-shadow:0 1px 6px #000}
+.pk-tlbl span{display:block;margin-top:6px;font:600 13px/1 ui-monospace,Menlo,monospace;color:#ff8a4d;text-shadow:0 1px 6px #000}
+.pk-tube.up ~ .pk-tlbl{opacity:1}
+.pk-hint{position:absolute;left:-12px;right:-12px;top:27px;text-align:center;font:600 11px/1 var(--cond);letter-spacing:.16em;text-transform:uppercase;color:#ffd38a;opacity:0;transition:opacity .3s ease}
+.pk-hint.on{opacity:1}
+
+/* the keys under it */
+.pk-keys{position:absolute;left:14px;right:14px;top:648px;height:56px;display:grid;grid-template-columns:1.12fr .5fr 1.12fr;gap:9px}
+.pk-keys span{display:grid;place-items:center;border-radius:13px;font:600 14px/1 var(--cond);letter-spacing:.17em;
+  background:linear-gradient(#36342f,#22211e 55%,#191816);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 3px 8px rgba(0,0,0,.5)}
+.pk-keys .pk-ex{background:linear-gradient(#d6f55c,#c8f23a 45%,#b9df2f);color:#1d2a00;box-shadow:0 0 22px rgba(200,242,58,.35)}
+.pk-keys svg{width:28px;height:28px}
+.pk-free{position:absolute;left:14px;right:14px;top:718px;height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-radius:11px;
+  box-shadow:inset 0 0 0 1px rgba(255,92,138,.45);font:600 11.5px/1 var(--cond);letter-spacing:.2em;color:rgba(243,237,220,.7)}
+.pk-free b{color:#ff5c8a}
+
+/* ── the scene, once js/audioctor-pocket.js runs it: pinned while the section scrolls ── */
+.pocket.pk-on{height:260vh}
+.pocket.pk-on .pocket-pin{position:sticky;top:var(--pk-top,64px);height:calc(100vh - var(--pk-top,64px));min-height:560px;padding:0;display:flex;align-items:center}
+.pocket.pk-on .pocket-grid{width:100%}
+
+@media (max-width:819px){
+  .pocket-grid{grid-template-columns:1fr;justify-items:center;text-align:center;gap:18px}
+  .pocket-copy{max-width:560px}
+  .pocket-copy .kicker{justify-content:center}
+  .pocket-copy .cta{justify-content:center}
+  .pk-steps{display:none}
+  .pocket.pk-on .pocket-copy .pk-lead,.pocket.pk-on .pocket-copy .cta{display:none}
+  .pocket.pk-on .pocket-copy h2{font-size:clamp(26px,7vw,34px);margin:6px 0 0}
+  .pocket.pk-on .pk-try{margin-top:8px}
+}
+@media (prefers-reduced-motion:reduce){.pk-liq i,.pocket.pk-yours .pk-play{animation:none}.pk-tube{transition:none}}

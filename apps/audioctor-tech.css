@@ -1,0 +1,36 @@
+/* ═══════════ Audioctor: under the glass, the technology (2026-12-10) ═══════════════════════════════════════════
+   apps/audioctor.html #tech, after Advanced Tools (Ori: "a section that shows and explains which technology we use: lip
+   reading, a box that follows the lips with a serial number, to show we track; and beside it what we do"). Drawn by
+   js/audioctor-tech.js: the lips stage from media/audioctor/tech/lips.json (the app's own lip reading, written out per
+   frame by audioctor/app/art/lips-track.swift + lips-data.mjs), and three small instruments. */
+.tech{padding:clamp(70px,9vw,120px) 0;background:radial-gradient(80% 60% at 50% 0,rgba(200,242,58,.06),transparent 70%),#060605;
+  border-top:1px solid rgba(255,255,255,.04)}
+.tech .sec-head{max-width:760px;margin:0 auto clamp(30px,4vw,50px);text-align:center}
+.tech .sec-head .kicker{justify-content:center}
+.tech .sec-head h2{font:600 clamp(36px,4.6vw,60px)/1.03 var(--serif);letter-spacing:-.02em;margin:10px 0 14px}
+.tech .sec-head h2 em{font-style:italic;color:var(--lime)}
+.tech-sub{color:var(--ink-2);font-size:17px;line-height:1.55;max-width:600px;margin:0 auto}
+
+.tech-stage{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,60px);align-items:center;max-width:1120px;margin:0 auto}
+.tech-cam{position:relative;margin:0;border-radius:22px;overflow:hidden;background:#000;aspect-ratio:4/5;
+  box-shadow:0 0 0 1px rgba(200,242,58,.18),0 30px 80px -20px rgba(0,0,0,.9),0 0 80px -30px rgba(200,242,58,.35)}
+.tech-cam canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tech-cam video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.tech-copy h3{font:600 clamp(28px,3vw,38px)/1.08 var(--serif);letter-spacing:-.015em;margin:0 0 14px}
+.tech-copy p{color:var(--ink-2);font-size:16.5px;line-height:1.6;margin:0 0 20px}
+.tech-read{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tech-read li{padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.025);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.tech-read b{display:block;font:700 11px/1 var(--cond);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.tech-read span{display:block;margin-top:8px;font:600 22px/1 ui-monospace,"SF Mono",Menlo,monospace;color:var(--lime);font-variant-numeric:tabular-nums}
+.tech-read li:nth-child(2) span{color:#ff5c8a}
+.tech-read li:nth-child(4) span{color:#ffd38a}
+.tech-note{display:block;margin-top:14px;font-size:12.5px;color:var(--muted)}
+
+.tech-more{list-style:none;margin:clamp(40px,5vw,64px) auto 0;padding:0;max-width:1120px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tech-more li{display:flex;flex-direction:column;padding:14px 14px 20px;border-radius:20px;background:linear-gradient(180deg,#121110,#0b0a09);box-shadow:inset 0 0 0 1px var(--line)}
+.tech-more canvas{display:block;width:100%;height:auto;aspect-ratio:16/10;border-radius:12px;background:#070706;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+.tech-more h3{font:600 23px/1.15 var(--serif);margin:16px 4px 6px}
+.tech-more p{margin:0 4px;font-size:14.5px;line-height:1.55;color:var(--muted)}
+
+@media (max-width:900px){.tech-stage{grid-template-columns:1fr}.tech-cam{max-width:460px;width:100%;margin:0 auto}.tech-more{grid-template-columns:1fr;max-width:520px}}
+.tech .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
