@@ -6,9 +6,13 @@
      POST /api/audioctor/connect/info     {c} → {short, mac, signedIn, email, plan, approved, mine, done, expired}
      POST /api/audioctor/connect/approve  {c} → {ok, plan} | {error, reason}
      POST /api/audioctor/checkout         {plan, machine-less, connect: c} → {creem: {checkoutUrl}}
-   ?from=ios (the iPhone's Sign in, Audioctor 1.5, 2026-12-06): sign in only. No "Create an account", no plans, prices or
-   checkout; an account without a plan reads "No plan on this account. Go back to Audioctor." The page's CSS hides the rest
-   under body.from-ios (App Review 3.1.1, 4.8, 5.1.1(v)).  */
+   ?from=ios (the iPhone's Sign in, Audioctor 1.5, 2026-12-06): sign in, or create a free account with email and password
+   (1.5 asks for one at the first export, 2026-12-14). No plans, prices or checkout; an account without a plan reads "Done.
+   Go back to Audioctor to export." (the app's poll gets no_plan and goes on). The page's CSS hides the rest under
+   body.from-ios (App Review 3.1.1, 4.8).
+   ?do=delete (2026-12-14, App Review 5.1.1(v): the iPhone's "Delete account" opens ?from=ios&do=delete; privacy.html links
+   ?do=delete): sign in if need be, then delete the account everywhere with one press. No ?c, no Connect.
+     POST /api/account/delete            {confirm: 'delete'} → {ok} | {error, reason}; signs the browser out  */
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
@@ -17,14 +21,13 @@
   const c = q.get('c') || '';
   const ios = q.get('from') === 'ios';
   let DEV = ios ? 'iPhone' : 'Mac';           // a PC once the Worker says so (connect/info's platform, 2026-12-08)
-  const PANELS = ['cnWait', 'cnBad', 'cnAnon', 'cnAsk', 'cnPlans', 'cnNoPlan', 'cnDone', 'cnPaying'];
+  const del = q.get('do') === 'delete';
+  const PANELS = ['cnWait', 'cnBad', 'cnAnon', 'cnAsk', 'cnPlans', 'cnNoPlan', 'cnDone', 'cnPaying', 'cnDelAnon', 'cnDel', 'cnDeleted'];
   const NOPLAN = ios ? 'cnNoPlan' : 'cnPlans';
   if (ios) {
     document.body.classList.add('from-ios');
     $('cnKicker').textContent = 'Audioctor on your iPhone';
-    $('cnAnonText').innerHTML = 'Audioctor on <b class="cnMacName">your iPhone</b> asked to sign in. Use the Snowstar account your plan is on.';
-    $('cnSignup').hidden = true;
-    $('cnIosNew').hidden = false;
+    $('cnAnonText').innerHTML = 'Audioctor on <b class="cnMacName">your iPhone</b> asked to sign in. Use your Snowstar account, or create one with your email.';
   }
   const show = (id) => PANELS.forEach((p) => { const el = $(p); if (el) el.hidden = p !== id; });
   const fill = (cls, text) => document.querySelectorAll('.' + cls).forEach((el) => { el.textContent = text; });
@@ -35,7 +38,33 @@
   const paid = q.get('paid') === '1';
   let timer = 0;
 
+  let deleted = false;
+  async function drawDelete() {
+    await ready();
+    if (deleted) { show('cnDeleted'); return; }
+    const M = acct(), u = M && M.user;
+    if (!u) { show('cnDelAnon'); return; }
+    fill('cnEmail', u.email || '');
+    show('cnDel');
+  }
+
+  async function deleteAccount() {
+    const b = $('cnDelGo');
+    if (b.dataset.busy) return;
+    b.dataset.busy = '1'; $('cnDelMsg').textContent = '';
+    try {
+      const { status, d } = await post('/api/account/delete', { confirm: 'delete' });
+      if (status === 401) { openAuth('login'); return; }
+      if (status !== 200) { $('cnDelMsg').textContent = d.reason || 'That did not work. Nothing was deleted. Please try again.'; return; }
+      deleted = true; show('cnDeleted');
+      const M = acct(); if (M && M.refresh) M.refresh().catch(() => {});
+    } catch (e) {
+      $('cnDelMsg').textContent = 'Could not reach Snowstar. Nothing was deleted. Check the connection and try again.';
+    } finally { delete b.dataset.busy; }
+  }
+
   async function draw() {
+    if (del) return drawDelete();
     clearTimeout(timer);
     if (!/^[A-Za-z0-9_-]{16,64}$/.test(c)) { show('cnBad'); return; }
     await ready();
@@ -87,9 +116,29 @@
     const open = window.SnowstarOpenAuth || window.MutraOpenAuth;
     if (!open) { alert('Sign-in is loading. One moment, then try again.'); return; }
     if (window.SnowstarAuthResume) window.SnowstarAuthResume(() => draw());
-    open(ios ? 'login' : mode, mode === 'signup' && !ios ? 'Make your Snowstar account to connect Audioctor.' : 'Sign in to connect Audioctor on your ' + DEV + '.', 'audioctor');
+    open(mode, reason(mode), 'audioctor');
   }
+  const reason = (m) => del ? 'Sign in to the account you want to delete.'
+    : m === 'signup' ? 'Make your Snowstar account to connect Audioctor.' : 'Sign in to connect Audioctor on your ' + DEV + '.';
+  // The modal's own switch (New here? / Already have an account?) sets its generic line ("No card…"): on the iPhone, ours.
+  if (ios) [['.auth-to-signup button', 'signup'], ['.auth-to-login button', 'login']].forEach(([sel, m]) => {
+    const b = document.querySelector(sel), sub = document.querySelector('.auth-modal .auth-sub');
+    if (b && sub) b.addEventListener('click', () => { sub.textContent = reason(m); });
+  });
 
+  if (del) {
+    document.body.classList.add('do-delete');
+    document.title = 'Delete your account | Snowstar';
+    $('cnKicker').textContent = 'Your Snowstar account';
+    $('cnTitle').textContent = 'Delete your account.';
+    if (ios) { $('cnDelApple').hidden = false; $('cnDeletedText').textContent = 'It is gone from Mutra, StreamDAW and Audioctor. Go back to Audioctor.'; }
+    $('cnDelSignin').addEventListener('click', () => openAuth('login'));
+    $('cnDelGo').addEventListener('click', deleteAccount);
+    $('cnDelOther').addEventListener('click', () => {
+      const M = acct();
+      if (M && M.logout) M.logout().then(() => openAuth('login')); else openAuth('login');
+    });
+  }
   $('cnSignin').addEventListener('click', () => openAuth('login'));
   $('cnSignup').addEventListener('click', () => openAuth('signup'));
   $('cnGo').addEventListener('click', connect);

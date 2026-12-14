@@ -14,6 +14,8 @@
  */
 
 import { erasePerson } from './reset.js';
+import * as C from './creem.js';
+import { sendMail } from './mail.js';
 
 const now = () => Math.floor(Date.now() / 1000);
 const json = (data, status = 200) =>
@@ -129,4 +131,86 @@ export async function memberDetail(env, user, url) {
       submissions: submissions.length,
     },
   });
+}
+
+/**
+ * POST /api/account/delete {confirm: 'delete'}: the signed-in person deletes their own account (2026-12-14).
+ *
+ * App Review 5.1.1(v): an app that makes accounts must let them be deleted from inside it. Audioctor for iPhone 1.5
+ * makes Snowstar accounts at the first export, and its "Delete account" opens
+ * apps/audioctor-connect.html?from=ios&do=delete, which calls this. A Snowstar account is one account for Mutra,
+ * StreamDAW and Audioctor, so this deletes it everywhere: the same erasure as deleteMember (reset.js erasePerson):
+ * sign-ins, keys and devices, gift takes; paid orders stay, without the person, for tax.
+ *
+ * Before anything goes, a Creem subscription that would renew is cancelled at Creem, or nothing is deleted: once the
+ * rows lose the email nobody could tell which subscription to stop, and it would charge a deleted person. Refused, as
+ * in deleteMember, for an admin and for an account with a rights record on Mutra (the law keeps those).
+ */
+export async function deleteSelf(req, env, user) {
+  if (!user) return json({ error: 'not_signed_in', reason: 'Sign in first.' }, 401);
+  const b = await req.json().catch(() => ({}));
+  if (b.confirm !== 'delete') return json({ error: 'confirm_required' }, 400);
+  if (user.admin) return json({ error: 'admin', reason: 'An admin account is not deleted from here.' }, 403);
+  const id = user.id;
+  const fp = await env.DB.prepare(
+    `SELECT (SELECT COUNT(*) FROM submissions WHERE user_id = ?) AS subs,
+            (SELECT COUNT(*) FROM rights_decls WHERE signer_user_id = ?) AS decls,
+            (SELECT COUNT(*) FROM collaborators WHERE user_id = ?) AS credits`
+  ).bind(id, id, id).first().catch(() => null);
+  if (fp && (fp.subs || fp.decls || fp.credits)) return json({ error: 'has_rights_history',
+    reason: 'This account holds music or signed rights on Mutra, which the law asks us to keep. Write to hello@snowstar.company and we close it with you.' }, 409);
+
+  const email = String(user.email || '').toLowerCase();
+  const stop = await stopRenewals(env, email, id);
+  if (stop.failed.length) {
+    await sendMail(env, { to: env.ALERT_TO, subject: 'Account delete held: a subscription did not cancel',
+      text: `${email} asked to delete their account. Creem did not cancel ${stop.failed.join(', ')}, so nothing was deleted. `
+        + 'Cancel it in Creem, then they can try again (or delete them from the dashboard).' }).catch(() => {});
+    return json({ error: 'subscription', reason: 'Your subscription could not be stopped just now, so nothing was deleted. Try again in a few minutes.' }, 502);
+  }
+
+  const r = await erasePerson(env, { uid: id });
+  const still = await env.DB.prepare('SELECT id FROM users WHERE id = ?').bind(id).first().catch(() => null);
+  if (still) {
+    await sendMail(env, { to: env.ALERT_TO, subject: 'Account delete failed', text: `${email} asked to delete their account; `
+      + `the erase ran (${r.done.join(', ')}) but the account row is still there. Delete it from the dashboard.` }).catch(() => {});
+    return json({ error: 'server_error', reason: 'Something went wrong on our end. We have been told and will finish it by hand.' }, 500);
+  }
+  try {
+    await env.DB.prepare('INSERT INTO admin_log (actor_id, action, subject, detail, ts) VALUES (?, ?, ?, ?, ?)')
+      .bind('self', 'account_delete', 'erased:' + id, [...stop.cancelled.map((s) => 'cancelled ' + s), ...r.done].join(', ').slice(0, 400), now()).run();
+  } catch { /* the deletion happened either way */ }
+  if (stop.cancelled.length) await sendMail(env, { to: env.ALERT_TO, subject: 'Account deleted: a subscription was cancelled',
+    text: `A person deleted their Snowstar account; Creem subscription(s) ${stop.cancelled.join(', ')} cancelled at Creem (immediately, no refund made). `
+      + 'The orders stay, without the person.' }).catch(() => {});
+  return json({ ok: true, cancelled: stop.cancelled.length });
+}
+
+/** Stops every renewal on the person: Creem's (cancelled there, immediately: the plan goes with the account) and the
+ *  HYP-era token tables (empty since 2026-11-11, ended here so no token is ever charged again). Test rows (another
+ *  Creem environment than this Worker's) are only marked. */
+async function stopRenewals(env, email, uid) {
+  const cancelled = [], failed = [], t = now();
+  for (const table of ['audioctor_subs', 'streamdaw_subs']) {
+    let rows = [];
+    try {
+      rows = (await env.DB.prepare(`SELECT sub_id, env, status, cancel_at FROM ${table}
+        WHERE (lower(email) = ? OR user_id = ?) AND status IN ('active', 'trialing', 'past_due', 'paused')`).bind(email || '#none', uid).all()).results || [];
+    } catch { continue; }   // table not created yet
+    for (const s of rows) {
+      if (s.env === C.tag(env) && !s.cancel_at) {
+        try { await C.api(env, 'POST', `/v1/subscriptions/${encodeURIComponent(s.sub_id)}/cancel`, { mode: 'immediate' }); cancelled.push(s.sub_id); }
+        catch (e) { failed.push(s.sub_id); console.error('account delete: creem cancel', s.sub_id, String(e && e.message || e)); continue; }
+      }
+      await env.DB.prepare(`UPDATE ${table} SET status = 'canceled', cancel_at = COALESCE(cancel_at, ?), updated_at = ? WHERE sub_id = ?`)
+        .bind(t, t, s.sub_id).run();
+    }
+  }
+  if (!failed.length) for (const table of ['audioctor_subscriptions', 'streamdaw_subscriptions']) {
+    try {
+      await env.DB.prepare(`UPDATE ${table} SET status = 'ended', next_charge_at = NULL, token = NULL, ended_at = COALESCE(ended_at, ?), updated_at = ?
+        WHERE (lower(email) = ? OR user_id = ?) AND status IN ('active', 'past_due', 'cancelled')`).bind(t, t, email || '#none', uid).run();
+    } catch { /* table not created yet */ }
+  }
+  return { cancelled, failed };
 }

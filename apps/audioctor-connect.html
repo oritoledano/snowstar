@@ -27,10 +27,17 @@
   .cn-plan .price { font: 600 24px/1.2 Fraunces, serif; margin: 2px 0 10px; }
   .cn-plan .price small { font: 500 13px Inter, sans-serif; color: #5d584c; }
   .cn-done { font-size: 18px; }
-  /* Opened by the iPhone app (?from=ios, Audioctor 1.5): sign in only. No account made here, no plans, prices or links
-     to them, no Google or Facebook (App Review 3.1.1, 4.8, 5.1.1(v)); js/audioctor-connect.js sets the class. */
-  body.from-ios .nav-tools, body.from-ios footer nav, body.from-ios .auth-switch, body.from-ios .auth-social,
+  .btn.cn-danger { background: #a4161a; border-color: #a4161a; color: #fff; }
+  /* Opened by the iPhone app (?from=ios, Audioctor 1.5): sign in, or make a free account with email and password (1.5 asks
+     for one at the first export, 2026-12-14). No plans, prices or links to them, no Google or Facebook (App Review 3.1.1,
+     4.8: Google needs Sign in with Apple beside it); js/audioctor-connect.js sets the class. */
+  body.from-ios .nav-tools, body.from-ios footer nav, body.from-ios .auth-social,
   body.from-ios .auth-alt, body.from-ios .auth-sell, body.from-ios .cn-acct { display: none !important; }
+  /* the sign-up card without its sell column: one column, as on a phone */
+  body.from-ios .auth-card.has-sell { grid-template-columns: 1fr; width: min(440px, 100%); }
+  body.from-ios .auth-card.has-sell .auth-body { grid-row: 1; }
+  body.from-ios .auth-card.has-sell #authTitle { padding-right: 30px; }   /* clear of the close button */
+  body.do-delete .auth-switch { display: none !important; }   /* ?do=delete: sign in only, to the account to delete */
 </style>
 </head>
 <body>
@@ -65,7 +72,6 @@
         <button class="btn ink" type="button" id="cnSignin">Sign in</button>
         <button class="btn ghost" type="button" id="cnSignup">Create an account</button>
       </div>
-      <p class="cn-mac" id="cnIosNew" hidden>No account yet? Make one at snowstar.company in any browser, with the email your plan is on. Then press <b>Sign in</b> in Audioctor again.</p>
     </div>
 
     <div class="panel" id="cnAsk" hidden>
@@ -94,13 +100,36 @@
     </div>
 
     <div class="panel" id="cnNoPlan" hidden>
-      <p class="cn-done">No plan on this account. Go back to Audioctor.</p>
+      <p class="cn-done">Done. Go back to Audioctor to export.</p>
     </div>
 
     <div class="panel" id="cnDone" hidden>
       <h2>Audioctor is unlocked.</h2>
       <p class="cn-done">Go back to Audioctor: it has your plan now. You can close this tab.</p>
       <p class="ul-fine cn-acct">Your Macs and your plan are in <a href="../account.html#apps">your account</a>.</p>
+    </div>
+
+    <!-- ?do=delete (2026-12-14, App Review 5.1.1(v)): the iPhone's "Delete account", and privacy.html's link -->
+    <div class="panel" id="cnDelAnon" hidden>
+      <p>Sign in to the Snowstar account you want to delete.</p>
+      <div class="cta"><button class="btn ink" type="button" id="cnDelSignin">Sign in</button></div>
+    </div>
+
+    <div class="panel" id="cnDel" hidden>
+      <p>This deletes <b class="cnEmail"></b> everywhere: Mutra, StreamDAW and Audioctor. Your sign-ins, keys and devices go
+        with it, and any plan on it ends and stops renewing. It cannot be undone.</p>
+      <p class="cn-mac">Orders already paid are kept for tax, without your name or email.</p>
+      <p class="cn-mac" id="cnDelApple" hidden>A subscription bought in the App Store is billed by Apple: cancel it in Settings, under your name, Subscriptions.</p>
+      <div class="cta">
+        <button class="btn cn-danger" type="button" id="cnDelGo">Delete my account</button>
+        <button class="btn ghost" type="button" id="cnDelOther">Use another account</button>
+      </div>
+      <p class="lmsg" id="cnDelMsg" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="panel" id="cnDeleted" hidden>
+      <h2>Your account is deleted.</h2>
+      <p class="cn-done" id="cnDeletedText">It is gone from Mutra, StreamDAW and Audioctor. You can close this page.</p>
     </div>
 
     <div class="panel" id="cnPaying" hidden>
@@ -126,7 +155,7 @@
 <script src="../js/account.js?v=3"></script>
 <script src="../js/account-ui.js?v=32"></script>
 <script src="../js/site-edit.js?v=29"></script>
-<script src="../js/audioctor-connect.js?v=3"></script>
+<script src="../js/audioctor-connect.js?v=5"></script>
 <script src="../js/consent.js?v=1"></script>
 </body>
 </html>

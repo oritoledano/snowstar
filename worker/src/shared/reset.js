@@ -60,6 +60,7 @@ const EMAIL_TABLES = [
      and the archive the old rule 1 kept. */
   ['streamdaw_activations', 'email'], ['streamdaw_reports', 'email'],
   ['audioctor_activations', 'email'],         // Audioctor's key requests: email, machine ID, name (privacy policy 2026-11-11)
+  ['audioctor_reports', 'email'],             // Audioctor's problem reports with a reply address (2026-12-14, as StreamDAW's)
   ['user_messages', 'email'], ['people_archive', 'email'],
 ];
 /** Money and agreements: kept when the person goes (rule 2). Orders and payments are
@@ -78,6 +79,8 @@ const ID_TABLES = [
   ['streamdaw_free_downloads', 'user_id'],   // who took the free installer (2026-10-13)
   ['audioctor_free_downloads', 'user_id'],   // the same for Audioctor (2026-11-11)
   ['streamdaw_macs', 'user_id'],             // the Macs they connected (2026-10-15; erasePerson reads them first)
+  ['audioctor_connect', 'user_id'],          // an app's Sign in they approved (2026-12-14)
+  ['audioctor_gift_redemptions', 'user_id'], // the gifts they took; the code's use count stays (2026-12-14)
   ['user_messages', 'user_id'],              // copies of what we emailed them (2026-10-14)
   ['sessions_seen', 'user_id'],              // signed-in visits, where the column exists
   /* Request health. The FK is ON DELETE SET NULL like the rest, but D1 only
@@ -384,6 +387,10 @@ export async function erasePerson(env, { email, uid } = {}) {
   // Audioctor's orders: kept for tax, without the person or the Mac (privacy policy 2026-11-11).
   await softRun(env, `UPDATE audioctor_orders SET email = '', user_id = NULL, machine_id = NULL, owner_name = NULL WHERE lower(email) = ? OR user_id = ?`, E, U);
   await softRun(env, `UPDATE audioctor_subs SET email = '', user_id = NULL WHERE lower(email) = ? OR user_id = ?`, E, U);   // the reseller's rows
+  await softRun(env, `UPDATE streamdaw_subs SET email = '', user_id = NULL WHERE lower(email) = ? OR user_id = ?`, E, U);   // StreamDAW's (2026-12-14)
+  /* The HYP-era subscriptions (empty since 2026-11-11): the person and the card token go, the money row stays. */
+  await softRun(env, `UPDATE audioctor_subscriptions SET email = '', user_id = NULL, token = NULL WHERE lower(email) = ? OR user_id = ?`, E, U);
+  await softRun(env, `UPDATE streamdaw_subscriptions SET email = '', user_id = NULL, token = NULL, holder_id = NULL WHERE lower(email) = ? OR user_id = ?`, E, U);
   if (!(await softRun(env, `UPDATE snowstash_orders SET email = '', user_id = NULL, scan_id = NULL, erased_at = ? WHERE lower(email) = ? OR user_id = ?`, t, E, U)))
     await softRun(env, `UPDATE snowstash_orders SET email = '', user_id = NULL, scan_id = NULL WHERE lower(email) = ? OR user_id = ?`, E, U);
   await softRun(env, 'UPDATE payments SET email = NULL, user_id = NULL, payer_note = NULL WHERE lower(email) = ? OR user_id = ?', E, U);

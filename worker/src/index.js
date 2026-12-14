@@ -39,7 +39,7 @@ import { registerArtist, myUploads, uploadTrack, createSubmission,
 import { listOutbox, sendOutbox, myCredits, respondCredit, linkOnSignIn,
          listManagedArtists, createManagedArtist, countersignClaim, claimStatus, amendDeclaration, deleteOutbox, flushAutoMail } from './mutra/rights.js';
 import { updateProfile, myDownloads, myFavoritesList, uploadAvatar, clearAvatar } from './shared/profile.js';
-import { updateMember, deleteMember, memberDetail } from './shared/members.js';
+import { updateMember, deleteMember, memberDetail, deleteSelf } from './shared/members.js';
 import { startCheckout, handleReturn, listStale, hypStatus } from './shared/hyp.js';
 import { stashArtists, stashScanStart, stashScanGet, stashMine,
          stashCouponCheck, stashCouponCreate, stashCheckout, stashAdmin,
@@ -754,6 +754,13 @@ async function handle(req, env, ctx) {
     }
     // clear both cookie variants — the Domain= one and any legacy host-only one
     return authed({ ok: true }, 200, sessionCookie('', 0));
+  }
+
+  // ── delete my own account (2026-12-14, App Review 5.1.1(v)): everywhere, then signed out ──
+  if (path === '/account/delete' && method === 'POST') {
+    const r = await deleteSelf(req, env, await currentUser(req, env));
+    if (r.status !== 200) return r;
+    return authed(await r.json(), 200, sessionCookie('', 0));
   }
 
   // ── forgot password: issue a single-use link ──
