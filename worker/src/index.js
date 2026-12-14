@@ -98,6 +98,8 @@ import { connectStart as audioctorConnectStart, connectInfo as audioctorConnectI
 import { appstoreNotification } from './audioctor/audioctor-appstore.js';
 // How every Audioctor app is used (a daily count, no content), and a plan given by hand (audioctor-usage.js)
 import { audioctorUsage, audioctorUsageAdmin, audioctorGift, audioctorGiftEnd, audioctorGifts } from './audioctor/audioctor-usage.js';
+// A gift link: a code made in the dashboard, taken on the site by whoever has the link (audioctor-gift.js)
+import { giftCodeCreate, giftCodeEnd, giftCodes, giftLook, giftTake } from './audioctor/audioctor-gift.js';
 import { listTrash, emptyTrash, restoreFromTrash } from './mutra/trash.js';
 import { reassignOwner, getOwner } from './mutra/ownership.js';
 import { listProfiles, saveProfile, uploadArtistPhoto, setManager, deleteProfile, approveClaim,
@@ -588,6 +590,12 @@ async function handle(req, env, ctx) {
   if (path === '/audioctor/gift' && method === 'GET') return audioctorGifts(env, await currentUser(req, env));
   if (path === '/audioctor/gift' && method === 'POST') return audioctorGift(req, env, await currentUser(req, env));
   if (path === '/audioctor/gift/end' && method === 'POST') return audioctorGiftEnd(req, env, await currentUser(req, env));
+  // a gift link: made in the dashboard (admin), taken on the site's own page by a signed-in account (audioctor-gift.js)
+  if (path === '/audioctor/gift/code' && method === 'POST') return giftCodeCreate(req, env, await currentUser(req, env));
+  if (path === '/audioctor/gift/code/end' && method === 'POST') return giftCodeEnd(req, env, await currentUser(req, env));
+  if (path === '/audioctor/gift/codes' && method === 'GET') return giftCodes(env, await currentUser(req, env));
+  if (path === '/audioctor/gift/look' && method === 'POST') return giftLook(req, env);
+  if (path === '/audioctor/gift/take' && method === 'POST') return giftTake(req, env);
   if (path === '/audioctor/reconcile' && method === 'POST') return audioctorReconcile(req, env, await currentUser(req, env));
   // Creem's server, signed (creem-signature, HMAC of the body with the webhook secret): no cookie, no Origin.
   if (path === '/creem/webhook' && method === 'POST') return creemWebhook(req, env);

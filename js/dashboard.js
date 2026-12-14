@@ -4696,7 +4696,7 @@
      code and the iPhone took her to the App Store's checkout, where there is nowhere to type it. The person signs in
      with that email in Audioctor and the plan is there; the key ends when the plan does. POST /api/audioctor/gift. */
   async function paintAudioctorGive() {
-    const d = await get('/audioctor/gift');
+    const [d, gc] = await Promise.all([get('/audioctor/gift'), get('/audioctor/gift/codes').catch(() => ({ codes: [] }))]);
     const now = Date.now() / 1000;
     const state = (g) => g.status !== 'active' ? `<span class="pill">ended ${when(g.revoked_at)}</span>`
       : g.expires_at && g.expires_at < now ? '<span class="pill">over</span>' : '<span class="pill good">active</span>';
@@ -4711,6 +4711,28 @@
       </div>
       <p class="db-empty adg-said" style="padding:10px 0 0">No email is sent: tell them to open Audioctor, press Sign in and use this
         email. The Mac and Windows apps have Sign in now; the iPhone and Android apps get it in their next build.</p></div>
+      <div class="db-panel" style="margin-top:14px"><h2>Gift link</h2>
+      <div class="ar-grid">
+        <label class="ar-f"><span>Each person gets</span><select id="agc-months">
+          <option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option>
+          <option value="12" selected>1 year</option><option value="24">2 years</option></select></label>
+        <label class="ar-f"><span>How many people</span><input id="agc-uses" type="number" min="1" max="1000" value="1"></label>
+        <label class="ar-f"><span>Note (only you see it)</span><input id="agc-note" type="text" maxlength="80" placeholder="Shayna"></label>
+        <div class="ar-f"><span>&nbsp;</span><button class="rv-btn rv-ok" id="agc-make" type="button">Make the link</button></div>
+      </div>
+      <p class="db-empty agc-said" style="padding:10px 0 0">No email needed: send the link. They open it, make an account or sign in
+        (email or Google) and press Take it. The plan lands on their account and shows under Given; then Sign in in
+        any Audioctor app. Never inside the iPhone app: the link is for a browser.</p>
+      ${(gc.codes || []).length ? table(gc.codes, [
+          { label: 'Note', get: (c) => `<b>${esc(c.note || '—')}</b>` },
+          { label: 'Code', get: (c) => `<code>${esc(c.code)}</code>` },
+          { label: 'Gives', get: (c) => c.months === 12 ? '1 year' : c.months === 1 ? '1 month' : c.months % 12 ? c.months + ' months' : (c.months / 12) + ' years' },
+          { label: 'Taken', num: true, get: (c) => `${c.used}/${c.uses}` },
+          { label: 'By', get: (c) => (c.taken || []).map((t) => `${esc(t.email)} <small style="opacity:.6">${when(t.at)}</small>`).join('<br>') || '' },
+          { label: 'State', get: (c) => c.state === 'open' ? '<span class="pill good">open</span>' : `<span class="pill">${esc(c.state.replace('_', ' '))}</span>` },
+          { label: 'Link', get: (c) => c.state === 'open' ? copyLinkBtn(c.url) : '' },
+          { label: '', get: (c) => c.state === 'open' ? `<button class="rv-btn" data-gcend="${c.id}" type="button">Switch off</button>` : '' },
+        ]) : ''}</div>
       <div class="db-panel" style="margin-top:14px"><h2>Given <span class="pill">${(d.gifts || []).length}</span></h2>
         ${table(d.gifts || [], [
           { label: 'Email', get: (g) => `<b>${esc(g.email)}</b>` },
@@ -4736,6 +4758,25 @@
       await post('/audioctor/gift/end', { id: +b.dataset.gend }).catch(() => null);
       paintAudioctorGive();
     }));
+    /* Gift link (2026-12-14, Ori: give Shayna a plan "without asking people for their emails"). A code with a length,
+       a number of people and a note; the link opens apps/audioctor-gift.html, where they sign up or in and take it.
+       POST /api/audioctor/gift/code (worker audioctor-gift.js). */
+    $id('agc-make').addEventListener('click', async () => {
+      const said = document.querySelector('.agc-said');
+      const r = await post('/audioctor/gift/code', { months: Number($id('agc-months').value), uses: Number($id('agc-uses').value),
+        note: $id('agc-note').value.trim() }).catch(() => null);
+      if (r && r.ok) {
+        await paintAudioctorGive();
+        const s2 = document.querySelector('.agc-said');
+        if (s2) { s2.innerHTML = `Made${r.note ? ' for <b>' + esc(r.note) + '</b>' : ''}: send this link · <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a> ${copyLinkBtn(r.url)}`; wireCopy(); }
+      } else said.textContent = r && r.error === 'bad_uses' ? 'How many people: 1 to 1000.' : (r && r.error) || 'Could not make the link.';
+    });
+    app.querySelectorAll('[data-gcend]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('Switch this link off? Plans already taken with it keep running (End now on each, under Given).')) return;
+      await post('/audioctor/gift/code/end', { id: +b.dataset.gcend }).catch(() => null);
+      paintAudioctorGive();
+    }));
+    wireCopy();
   }
 
   /* Visits — one row per visit, the whole visit in it.

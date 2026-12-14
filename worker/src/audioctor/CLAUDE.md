@@ -9,10 +9,11 @@
 | `audioctor-subs.js` | Audioctor Monthly: the older HYP subscription |
 | `audioctor-keys.js` | licence signing — the app trusts two key pairs |
 | `audioctor-reports.js` | what the app sends back |
+| `audioctor-gift.js` | a gift link: a code made in the dashboard, taken on `apps/audioctor-gift.html` by a signed-in account; lands as a `comp` entitlement, as the email Give does (`audioctor-usage.js`) |
 
 Tables: `audioctor_activations`, `audioctor_orders`, `audioctor_subs`,
 `audioctor_sub_charges`, `audioctor_subscriptions`, `audioctor_coupons`,
-`audioctor_free_downloads`, `audioctor_reports`, and **`app_releases`, read only**.
+`audioctor_free_downloads`, `audioctor_reports`, `audioctor_gift_codes`, `audioctor_gift_redemptions`, and **`app_releases`, read only**.
 
 ## It reads a table it must never write
 
