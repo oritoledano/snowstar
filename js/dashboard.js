@@ -57,7 +57,7 @@
       { key: 'stash',     label: 'Scans',     tabs: ['scans', 'codes'] },
     ] },
     { key: 'audioctor', label: 'Audioctor', pages: [
-      { key: 'ad', label: 'App', tabs: ['subscribers', 'people', 'usage', 'give', 'keys', 'reports', 'orders', 'codes', 'releases'] },
+      { key: 'ad', label: 'App', tabs: ['subscribers', 'people', 'usage', 'tests', 'give', 'keys', 'reports', 'orders', 'codes', 'releases'] },
       { key: 'flow', label: 'Releases' },
       { key: 'map', label: 'Map 3D' },
     ] },
@@ -305,6 +305,7 @@
     'audioctor/ad/subscribers':    () => paintAudioctor('subscribers'),
     'audioctor/ad/people':         () => paintAudioctor('people'),
     'audioctor/ad/usage':          () => paintAudioctorUsage(),
+    'audioctor/ad/tests':          () => paintAudioctorTests(),
     'audioctor/ad/give':           () => paintAudioctorGive(),
     'audioctor/ad/keys':           () => paintAudioctor('keys'),
     'audioctor/ad/reports':        () => paintAudioctorReports(),
@@ -4690,6 +4691,15 @@
         ])}</div></div>`);
     app.querySelectorAll('[data-udays]').forEach((b) =>
       b.addEventListener('click', () => { usageDays = +b.dataset.udays; paintAudioctorUsage(); }));
+  }
+
+  /* Tests (2026-12-31, Ori: what happens after the download, and changes tried against each other): a new copy's first
+     steps, and every test with what its numbers allow. /api/audioctor/ab/* (worker audioctor-ab.js); drawn by dashboard-tests.js. */
+  const abView = { days: 30, app: '' };
+  async function paintAudioctorTests() {
+    const d = await get(`/audioctor/ab/admin?days=${abView.days}&app=${abView.app}`);
+    paint(window.SnowstarTests.html(d, abView));
+    window.SnowstarTests.wire(app, d, abView, { again: paintAudioctorTests, post: (b) => post('/audioctor/ab/test', b) });
   }
 
   /* Give (2026-12-05): a plan for an email, at once and free, no code and no checkout. Ori sent his daughter a gift

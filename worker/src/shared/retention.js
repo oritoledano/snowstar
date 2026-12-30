@@ -47,6 +47,8 @@ export async function privacyCleanup(env, t = Math.floor(Date.now() / 1000)) {
   await run('sessions_seen', 'UPDATE sessions_seen SET user_id = NULL WHERE user_id IS NOT NULL AND last_ts < ?', t - KEEP.analytics);
   await run('audioctor_usage_days', 'DELETE FROM audioctor_usage_days WHERE received_at < ?', t - KEEP.audioctorUsage);
   await run('audioctor_usage_installs', 'DELETE FROM audioctor_usage_installs WHERE last_seen < ?', t - KEEP.audioctorUsage);
+  await run('audioctor_ab_events', 'DELETE FROM audioctor_ab_events WHERE received_at < ?', t - KEEP.audioctorUsage);
+  await run('audioctor_ab_shown', 'DELETE FROM audioctor_ab_shown WHERE received_at < ?', t - KEEP.audioctorUsage);
   const cut = taxCutoff(t);
   await run('streamdaw_orders', 'DELETE FROM streamdaw_orders WHERE erased_at IS NOT NULL AND created_at < ?', cut);
   await run('snowstash_orders', 'DELETE FROM snowstash_orders WHERE erased_at IS NOT NULL AND created_at < ?', cut);

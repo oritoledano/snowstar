@@ -98,6 +98,8 @@ import { connectStart as audioctorConnectStart, connectInfo as audioctorConnectI
 import { appstoreNotification } from './audioctor/audioctor-appstore.js';
 // How every Audioctor app is used (a daily count, no content), and a plan given by hand (audioctor-usage.js)
 import { audioctorUsage, audioctorUsageAdmin, audioctorGift, audioctorGiftEnd, audioctorGifts } from './audioctor/audioctor-usage.js';
+// Tests (A/B) and a new copy's first steps: what the apps tell, which version each copy gets, the dashboard's Tests tab
+import { audioctorAb, audioctorAbAdmin, audioctorAbTest } from './audioctor/audioctor-ab.js';
 // A gift link: a code made in the dashboard, taken on the site by whoever has the link (audioctor-gift.js)
 import { giftCodeCreate, giftCodeEnd, giftCodes, giftLook, giftTake } from './audioctor/audioctor-gift.js';
 import { listTrash, emptyTrash, restoreFromTrash } from './mutra/trash.js';
@@ -587,6 +589,10 @@ async function handle(req, env, ctx) {
   // a plan given to an email from the dashboard (audioctor-usage.js)
   if (path === '/audioctor/usage' && method === 'POST') return audioctorUsage(req, env);
   if (path === '/audioctor/usage/admin' && method === 'GET') return audioctorUsageAdmin(req, env, await currentUser(req, env));
+  // tests (A/B): the apps ask and tell, the dashboard reads and decides (audioctor-ab.js). The apps send no Origin.
+  if (path === '/audioctor/ab' && method === 'POST') return audioctorAb(req, env);
+  if (path === '/audioctor/ab/admin' && method === 'GET') return audioctorAbAdmin(req, env, await currentUser(req, env));
+  if (path === '/audioctor/ab/test' && method === 'POST') return audioctorAbTest(req, env, await currentUser(req, env));
   if (path === '/audioctor/gift' && method === 'GET') return audioctorGifts(env, await currentUser(req, env));
   if (path === '/audioctor/gift' && method === 'POST') return audioctorGift(req, env, await currentUser(req, env));
   if (path === '/audioctor/gift/end' && method === 'POST') return audioctorGiftEnd(req, env, await currentUser(req, env));
@@ -959,7 +965,8 @@ export default {
     /* A StreamDAW relay posts a heartbeat every 30 s while it is on air. Those land in
        their own tables already; a req_log row for each would double the writes and bury
        every route that matters under one machine's clock. Failures are still logged. */
-    const heartbeat = /^\/(api\/)?streamdaw\/(telemetry|usage)$/.test(new URL(req.url).pathname) && res && res.status < 400;
+    // (Audioctor's /audioctor/ab the same: a req_log row is five written rows, more than what the app came to tell.)
+    const heartbeat = /^\/(api\/)?(streamdaw\/(telemetry|usage)|audioctor\/ab)$/.test(new URL(req.url).pathname) && res && res.status < 400;
     if (!heartbeat) try {
       ctx.waitUntil(recordRequest(env, {
         url: new URL(req.url),
