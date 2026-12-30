@@ -96,7 +96,7 @@
     sec.classList.remove('ph-loading'); mix(); music(); if (tool === 'fx') fxPlay(); if (tool === 'edit') cutAt(edit.now, true); film.play().catch(() => {});
   }
   const stopSrc = () => { if (srcs) srcs.forEach(halt); srcs = null; SPECS.forEach((s) => s.stop()); };
-  function hush() { on = false; busy++; stopSrc(); if (mus) mus.src = halt(mus.src); mus = null; if (fxLoop) fxLoop.stop(); fxLoop = null; aud.forEach((a) => a.pause()); film.playbackRate = 1; sec.classList.remove('ph-on', 'ph-loading'); hearT.textContent = 'Turn the sound on'; hear.setAttribute('aria-pressed', 'false'); playB.setAttribute('aria-label', 'Play with sound'); Sound.drop(api); }
+  function hush() { on = false; busy++; stopSrc(); if (mus) mus.src = halt(mus.src); mus = null; if (fxLoop) fxLoop.stop(); fxLoop = null; aud.forEach((a) => a.pause()); film.playbackRate = 1; sec.classList.remove('ph-on', 'ph-loading'); hearT.textContent = 'Hear it'; hear.setAttribute('aria-pressed', 'false'); playB.setAttribute('aria-label', 'Play with sound'); Sound.drop(api); }
   const api = { hush }, toggle = () => (on ? hush() : play()); hear.addEventListener('click', toggle); /* the key under the phone lets the tour go on, now heard; the phone's own is a touch */ playB.addEventListener('click', () => { mine(); toggle(); });
   /* the music goes round by itself, eight bars of it, from its first beat (a browser may leave the encoder's few ms before it) */
   const first = (b) => { const x = b.getChannelData(0), sr = b.sampleRate; for (let i = Math.floor((GAP - .03) * sr); i < (GAP + .09) * sr; i++) if (Math.abs(x[i]) > .004) return i / sr; return GAP; };

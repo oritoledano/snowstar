@@ -38,7 +38,7 @@
 
   const aim = (a) => (told ? told[a.key].lufs : -19);
   function pick(i) { now = i; turned = performance.now(); AT.forEach((a, k) => { a.b.classList.toggle('now', k === i); a.b.setAttribute('aria-pressed', String(on && k === i)); }); if (outs) { const t = Sound.ctx.currentTime; outs.forEach((o, k) => o.gain.setTargetAtTime(k === AT[i].part ? 1 : 0, t, .03)); } }
-  function show() { row.classList.toggle('on', on); hear.setAttribute('aria-pressed', String(on)); said.textContent = on ? 'Sound on' : 'Hear the difference'; }
+  function show() { row.classList.toggle('on', on); hear.setAttribute('aria-pressed', String(on)); said.textContent = on ? 'Sound on' : 'Hear it'; }
   const me = { hush };
   async function play() {
     const c = Sound.open(); Sound.take(me); on = true; pick(now); show(); const n = ++busy;

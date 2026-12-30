@@ -1,0 +1,134 @@
+/* ═══════════ Audioctor's page, clean (2026-12-31, Ori: "too much text and a lot of mess ... clear, clean and in order") ═══════════
+   Loaded last, on apps/audioctor.html only. The rules it keeps:
+   one typeface (Archivo, wide and heavy for the headlines) · one headline a section, no label above it, no second line in italics ·
+   lime means "press this" and nothing else · the colour of the page comes from the ball, the films and the tubes · every section starts
+   the same way and has the same air. Barlow Condensed is the app's own label and stays inside the phone. */
+
+:root{
+  --bg:#000; --bg-2:#0c0c0e; --card:#121214; --card-2:#1a1a1d;
+  --ink:#f6f6f7; --ink-2:rgba(246,246,247,.72); --muted:rgba(246,246,247,.5);
+  --line:rgba(255,255,255,.1); --line-2:rgba(255,255,255,.2);
+  --sans:"Archivo",system-ui,-apple-system,sans-serif; --serif:var(--sans);
+  --air:clamp(84px,11vw,168px); --head:clamp(34px,4.4vw,60px);
+}
+/* the app inside the phone keeps the colours it has on a phone */
+.ph-screen{--ink:#f3eddc;--ink-2:rgba(243,237,220,.78);--muted:rgba(243,237,220,.58);--line:rgba(243,237,220,.12);--line-2:rgba(243,237,220,.24);--card:#181713}
+
+body{font-size:17px;line-height:1.5}
+h1,h2,.post-copy h1,.ph-copy h2,.fx .sec-head h2,.ld h2{font-family:var(--sans);font-stretch:116%;font-weight:780;letter-spacing:-.035em;line-height:.98;color:var(--ink);text-wrap:balance}
+h2,.ph-copy h2,.fx .sec-head h2,.ld h2,.last h2{font-size:clamp(34px,5.1vw,74px)}
+h1 em,h2 em,.post-copy h1 em{font-style:normal;font-weight:inherit;color:inherit}
+.sec-head{margin-bottom:var(--head)}
+.sec-head p{font-size:clamp(17px,1.5vw,21px);color:var(--ink-2);margin-top:18px}
+.cta{margin-top:28px}
+
+/* lime is flat now: a button, not a lamp */
+.btn{font-weight:650;letter-spacing:-.005em;padding:16px 26px;font-size:16px}
+.btn.sm{padding:11px 18px;font-size:14.5px}
+.btn.lime,.btn.lime:hover{background:#c8f23a;color:#0a0f00;box-shadow:none}
+.btn.lime:hover{background:#d8ff4f}
+.btn.ghost{box-shadow:none;background:rgba(255,255,255,.1)}
+.btn.ghost:hover{box-shadow:none;background:rgba(255,255,255,.17)}
+.btn.store-soon:hover{box-shadow:none;background:rgba(255,255,255,.1)}
+.btn:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:4px}
+
+/* one air for all */
+.brands,.ph,.ba,.fx,.ld,.dsk,.last,#pricing,#faq{padding-top:0;padding-bottom:var(--air)}
+.ph{padding-top:clamp(40px,5vw,72px)}
+.ba,.fx,.ld{overflow:visible;overflow-x:clip}
+#iphone,#video,#effects,#loud,#desktop,#download,#pricing,#faq{scroll-margin-top:96px}
+.ph{background:radial-gradient(48% 52% at 74% 48%,rgba(155,123,255,.2),rgba(255,92,138,.08) 48%,transparent 74%)}
+.fx{background:radial-gradient(60% 46% at 50% 44%,var(--c2),transparent 72%)}
+.ld{background:radial-gradient(56% 50% at 50% 60%,rgba(240,70,126,.12),transparent 74%)}
+.brands{background:none}
+
+header.nav{background:rgba(0,0,0,.72);border-bottom-color:transparent}
+header.nav nav{gap:28px}
+header.nav nav a{font-size:15px;font-weight:500}
+
+/* the opening */
+.post{background:#000}
+.post-copy{max-width:min(1600px,100%)}
+.post-copy h1{font-size:clamp(42px,6.5vw,112px);line-height:.96;letter-spacing:-.045em;margin:0 0 26px}
+.post-copy p:not(.kicker){font-size:clamp(18px,1.7vw,24px);line-height:1.35;color:var(--ink)}
+.post-copy .cta{margin-top:30px}
+
+/* the brands: his line, quiet, over the logos */
+.brands{padding-top:clamp(44px,6vw,84px)}
+.brands-line{font:500 clamp(17px,1.5vw,21px)/1.4 var(--sans);letter-spacing:-.01em;color:var(--ink-2)}
+
+/* the phone: nine names, and one line under the one that is on */
+.ph-copy h2{margin:0 0 16px}
+.ph-lead{font-size:clamp(18px,1.5vw,21px);color:var(--ink-2)}
+.ph-list{border:0;margin-top:clamp(24px,3vw,40px)}
+.ph-list li{border:0}
+.ph-list button{font:650 clamp(20px,1.75vw,25px)/1.1 var(--sans);letter-spacing:-.02em;text-transform:none;color:var(--muted);padding:8px 0}
+.ph-list li.on button{padding-left:0;box-shadow:none;color:var(--ink)}
+.ph-list li p{font-size:17px}
+.ph-list li.on p{padding:0 0 14px;box-shadow:none;color:var(--ink-2)}
+.ph-foot,.fx-foot{font-size:13.5px;color:var(--muted)}
+.ph-hear,.fx-sound{font-weight:650}
+
+/* before and after, the effects: the picture leads, the words are one name and one line */
+.ba .sec-head,.fx .sec-head{margin-bottom:clamp(20px,2.6vw,38px)}
+.ba-word{min-height:0}
+.ba-name{font:700 clamp(21px,1.9vw,27px)/1.15 var(--sans);letter-spacing:-.02em}
+.ba-cap{font-size:16.5px;margin-top:4px}
+.ba-sides button{font:650 17px/1 var(--sans);letter-spacing:-.01em;text-transform:none}
+.fx-tag,.fx-under{font-family:var(--sans);font-weight:650;letter-spacing:-.005em;text-transform:none;font-size:15px}
+.fx-name{font:760 clamp(26px,2.5vw,36px)/1 var(--sans);font-stretch:112%;letter-spacing:-.03em;text-transform:none;color:var(--ink)}
+.fx-line{font-size:17px}
+.fx-strip{display:none}
+.fx-foot{margin-top:clamp(26px,3vw,40px)}
+
+/* four places */
+.ld-name{font:650 16.5px/1.15 var(--sans);letter-spacing:-.01em;text-transform:none}
+.ld-num{font:500 14.5px/1 var(--sans);color:var(--muted)}
+.ld-hear{background:#fff;color:#000;box-shadow:none;font-weight:650}
+.ld-hear[aria-pressed="true"]{background:rgba(255,255,255,.12);color:#fff}
+
+.dsk-win{margin-top:var(--head);height:clamp(190px,40vw,560px);max-width:1200px;border-radius:20px 20px 0 0;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+
+/* the prices */
+.plans{gap:14px}
+.plan{border:0;border-radius:26px;padding:30px 28px 28px;background:var(--card)}
+.plan.hot{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85);background:var(--card-2)}
+.plan .tag,.plan.hot .tag{font:700 19px/1 var(--sans);letter-spacing:-.02em;text-transform:none;color:var(--ink)}
+.plan .price{font:780 68px/1 var(--sans);font-stretch:112%;letter-spacing:-.05em;margin:22px 0 20px}
+.plan .price small,.plan.free .price small{font:500 15.5px/1.3 var(--sans);color:var(--muted);margin-top:10px;letter-spacing:-.005em}
+.plan ul{gap:8px;margin-bottom:28px;align-content:start}
+.plan li{padding-left:0;font-size:16px}
+.plan li::before{display:none}
+.plan .os-dl{margin-top:auto}
+.plan .badge{background:#fff;color:#000;font:650 13px/1 var(--sans);letter-spacing:-.005em;text-transform:none;box-shadow:none}
+.reqs{margin-top:22px}
+
+/* the questions, the foot */
+.faq{max-width:860px}
+.faq details{padding:22px 0}
+.faq summary{font:650 clamp(18px,1.6vw,22px)/1.3 var(--sans);letter-spacing:-.018em}
+.faq summary::after{color:var(--muted)}
+.faq p{font-size:17px;max-width:680px}
+.ft{border-top:1px solid var(--line);padding:clamp(44px,5vw,72px) 0 48px;font-size:15px}
+.ft .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:36px 24px;align-items:start}
+.ft nav{display:grid;gap:11px}
+.ft nav b{color:var(--ink);font-weight:650}
+.ft p{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 20px;padding-top:22px;border-top:1px solid var(--line);font-size:14px}
+
+@media (max-width:900px){
+  .ph-list button,.ph-list li.on button{font:650 16px/1 var(--sans);letter-spacing:-.01em;padding:13px 17px;box-shadow:none;background:rgba(255,255,255,.1);color:var(--ink)}
+  .ph-list li.on button{background:#fff;color:#000}
+  .ph-said{font-size:17px;min-height:52px}
+  .ph-words h2{margin-bottom:12px}
+}
+@media (max-width:760px){.ft .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){
+  .fx .sec-head h2{font-size:clamp(34px,9.4vw,46px)}
+  h2,.ph-copy h2,.ld h2,.last h2{font-size:clamp(34px,9.4vw,46px)}
+  .post-copy h1{font-size:clamp(42px,12.4vw,60px)}
+  .fx-top{min-height:0}.fx-line{min-height:0}
+  .ba-sides button{font-size:17px}
+}
+/* signed in, on a phone: the mark keeps its shape */
+header.nav .logo{flex:none}header.nav .logo img{max-width:none}
+@media (max-width:460px){header.nav .wrap{gap:8px}header.nav .logo img{height:19px}.nav-tools{gap:6px}.nav-tools .btn.sm{padding:9px 12px;font-size:13px}}

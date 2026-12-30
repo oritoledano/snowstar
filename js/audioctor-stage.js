@@ -75,22 +75,22 @@
 
   /* id, name, what it does (the app's own line), its kinds, how long its film is, the words said in it */
   const FX = [
-    ['underwater', 'Underwater', 'Heard from under the water. Or through a wall.', ['Underwater', 'Wall'], 4.2],
-    ['focus', 'Focus', 'Tap whoever should be heard. The other one goes quiet.', null, 4.2],
-    ['demon', 'Demon', 'Three voices in one, from below. Or a robot.', ['Demon', 'Robot'], 4.1],
-    ['radio', 'Radio', 'An old set, its static and its hum. Or a record under the needle.', ['Radio', 'Vinyl'], 4.4],
-    ['voice', 'Knife', 'Cuts the voice free and rebuilds it, from the highs down.', null, 4.0],
-    ['phone', 'Phone', 'The other end of the line. Or a walkie-talkie.', ['Phone', 'Walkie'], 3.6],
-    ['tunnel', 'Tunnel', 'Somebody lost, far inside. The deeper, the further.', null, 3.0],
-    ['cassette', 'Cassette', 'A tape played too many times. Or a home video.', ['Cassette', 'VHS'], 4.15],
-    ['space', 'Space', 'Takes the room off the voice: stairs, a bathroom, a hall.', null, 4.2],
-    ['megaphone', 'Megaphone', 'Too loud for its horn. Or a stadium\u2019s speakers.', ['Megaphone', 'PA'], 4.2],
-    ['thought', 'Thought', 'What they think and do not say.', null, 3.6],
-    ['door', 'Next Door', 'The party behind the door. Or somebody else\u2019s earbuds.', ['Next Door', 'Earbuds'], 4.4],
-    ['tape', 'Tape', 'Reel to reel, as the old films sound.', null, 3.1],
-    ['slow', 'Slow-Mo', 'The sound pulled long on a moment. Or a tape that stops dead.', ['Slow-Mo', 'Tape Stop'], 3.8],
-    ['echo', 'Echo', 'Ping-Pong goes from side to side. Slapback answers once, fast.', ['Ping-Pong', 'Slapback'], 3.3],
-    ['dryer', 'Dryer', 'Dries echoes, repeats and the sound of the room off the voice.', null, 4.2]
+    ['underwater', 'Underwater', 'Sunk below the surface.', ['Underwater', 'Wall'], 4.2],
+    ['focus', 'Focus', 'Tap who you want to hear.', null, 4.2],
+    ['demon', 'Demon', 'Three voices in one.', ['Demon', 'Robot'], 4.1],
+    ['radio', 'Radio', 'An old set, static and all.', ['Radio', 'Vinyl'], 4.4],
+    ['voice', 'Knife', 'Cuts the voice out of the noise.', null, 4.0],
+    ['phone', 'Phone', 'The other end of the line.', ['Phone', 'Walkie'], 3.6],
+    ['tunnel', 'Tunnel', 'Lost, somewhere far inside.', null, 3.0],
+    ['cassette', 'Cassette', 'Played too many times.', ['Cassette', 'VHS'], 4.15],
+    ['space', 'Space', 'Takes the room off the voice.', null, 4.2],
+    ['megaphone', 'Megaphone', 'Too loud for its horn.', ['Megaphone', 'PA'], 4.2],
+    ['thought', 'Thought', 'What they think and never say.', null, 3.6],
+    ['door', 'Next Door', 'The party behind the door.', ['Next Door', 'Earbuds'], 4.4],
+    ['tape', 'Tape', 'Reel to reel, like the old films.', null, 3.1],
+    ['slow', 'Slow-Mo', 'One moment, pulled long.', ['Slow-Mo', 'Tape Stop'], 3.8],
+    ['echo', 'Echo', 'It answers back.', ['Ping-Pong', 'Slapback'], 3.3],
+    ['dryer', 'Dryer', 'Dries the echo off the voice.', null, 4.2]
   ].map(([id, name, line, kinds, len]) => ({ id, name, line, kinds, len, film: id === 'dryer' ? 'space' : id, ...T.FX[id] }));
   window.AudioctorSound.FX = FX;
   /* who is where in Focus's film: the middle of each face, a share of the picture (the app's own reading of it) */
