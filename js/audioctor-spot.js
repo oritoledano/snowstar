@@ -96,8 +96,8 @@
   function tick() {
     raf = 0;
     if (!built) return;
-    const run = sec.offsetHeight - pin.offsetHeight;
-    const p = clamp((top - sec.getBoundingClientRect().top) / Math.max(1, run), 0, 1);
+    const way = sec.offsetHeight - pin.offsetHeight;
+    const p = clamp((top - sec.getBoundingClientRect().top) / Math.max(1, way), 0, 1);
 
     // 2. the copy goes, the window comes to the middle, tilts and comes apart from the first scroll; 4. and closes again
     const c = ease(ramp(p, .005, .13));
