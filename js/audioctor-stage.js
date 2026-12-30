@@ -9,7 +9,7 @@
   'use strict';
   const T = window.AudioctorTubes, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mod = (a, b) => ((a % b) + b) % b;
   const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const DIR = '../media/audioctor/fx/', GAP = .25, V = '?v=1';
+  const DIR = '../media/audioctor/fx/', GAP = .25, V = '?v=2';
 
   /* ── one player for the page: the picture is silent, its sounds loop on the audio clock, the picture follows ── */
   const Sound = {
@@ -76,7 +76,7 @@
   /* id, name, what it does (the app's own line), its kinds, how long its film is, the words said in it */
   const FX = [
     ['underwater', 'Underwater', 'Heard from under the water. Or through a wall.', ['Underwater', 'Wall'], 4.2],
-    ['focus', 'Focus', 'Tap whoever should be heard. The other one goes quiet.', null, 4.0],
+    ['focus', 'Focus', 'Tap whoever should be heard. The other one goes quiet.', null, 4.2],
     ['demon', 'Demon', 'Three voices in one, from below. Or a robot.', ['Demon', 'Robot'], 4.1],
     ['radio', 'Radio', 'An old set, its static and its hum. Or a record under the needle.', ['Radio', 'Vinyl'], 4.4],
     ['voice', 'Knife', 'Cuts the voice free and rebuilds it, from the highs down.', null, 4.0],
@@ -94,7 +94,7 @@
   ].map(([id, name, line, kinds, len]) => ({ id, name, line, kinds, len, film: id === 'dryer' ? 'space' : id, ...T.FX[id] }));
   window.AudioctorSound.FX = FX;
   /* who is where in Focus's film: the middle of each face, a share of the picture (the app's own reading of it) */
-  const FACES = [{ x: 24, y: 41, name: 'Her' }, { x: 71, y: 33, name: 'Him' }];
+  const FACES = [{ x: 28, y: 43.5, name: 'Her' }, { x: 72, y: 43, name: 'Him' }];
 
   /* ── the row of films ── */
   const row = $('.fx-row'), strip = $('.fx-strip'), tube = $('.fx-tube'), cv = tube.querySelector('canvas'), g = cv.getContext('2d');

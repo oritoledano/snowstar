@@ -68,7 +68,7 @@
 .ph-screen .ph-knife{position:absolute;left:68%;top:22%;width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;transition:opacity .25s,box-shadow .25s}
 .ph-knife.on{box-shadow:0 0 0 1.5px #8ff2ff,0 0 16px rgba(143,242,255,.7)}
 .ph-face{display:none}
-.ph-media[data-fx="focus"] .ph-face{display:block;position:absolute;top:18%;width:calc(var(--fw)*.4);height:34%;margin-left:calc(var(--fw)*-.2)}
+.ph-media[data-fx="focus"] .ph-face{display:block;position:absolute;top:28%;width:calc(var(--fw)*.4);height:31%;margin-left:calc(var(--fw)*-.2)}
 .ph-face::before{content:"";position:absolute;inset:0;border-radius:16px;border:2.5px solid #fff;-webkit-mask:conic-gradient(#000 0 0) 0 0/26px 26px no-repeat,conic-gradient(#000 0 0) 100% 0/26px 26px no-repeat,conic-gradient(#000 0 0) 0 100%/26px 26px no-repeat,conic-gradient(#000 0 0) 100% 100%/26px 26px no-repeat;mask:conic-gradient(#000 0 0) 0 0/26px 26px no-repeat,conic-gradient(#000 0 0) 100% 0/26px 26px no-repeat,conic-gradient(#000 0 0) 0 100%/26px 26px no-repeat,conic-gradient(#000 0 0) 100% 100%/26px 26px no-repeat;opacity:.45}
 .ph-face.on::before{border-color:#3fd6c6;opacity:1;filter:drop-shadow(0 0 7px #3fd6c6)}
 .ph-corner{position:absolute;bottom:4px;width:44px;height:44px;display:none;place-items:center;color:#fff;filter:drop-shadow(0 0 3px rgba(0,0,0,.9))}

@@ -22,7 +22,7 @@ F, SR, GAP = 'ffmpeg', 48000, 0.25
 D = dict(tape=(1.2, 4.3, 'Tape', 1, 1), tunnel=(2.0, 5.0, 'Tunnel', .85, 1), echo=(1.6, 4.9, 'Echo', .75, 2), phone=(.6, 4.2, 'Phone', 1, 2),
          megaphone=(.6, 4.8, 'Megaphone', 1, 2), radio=(.2, 4.6, 'Radio', 1, 2), cassette=(.02, 4.17, 'Cassette', 1, 2), underwater=(.4, 4.6, 'Underwater', 1, 2),
          door=(.3, 4.7, 'Next Door', 1, 2), thought=(.3, 3.9, 'Thought', 1, 1), slow=(.5, 4.3, 'Slow-Mo', 1, 2), demon=(.5, 4.6, 'Demon', 1, 2),
-         voice=(.6, 4.6, None, 1, 1), space=(.4, 4.6, None, 1, 1), dryer=(.4, 4.6, None, 1, 1), focus=(.1, 4.1, None, 1, 2))
+         voice=(.6, 4.6, None, 1, 1), space=(.4, 4.6, None, 1, 1), dryer=(.4, 4.6, None, 1, 1), focus=(.2, 4.4, None, 1, 2))
 f32 = lambda p: np.fromfile(os.path.join(SRC, p), np.float32).reshape(-1, 2).astype(np.float64)
 db = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9)
 
