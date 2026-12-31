@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cancel a subscription | Audioctor</title>
-<meta name="description" content="Cancel Audioctor Monthly: signed in, or with a link sent to your email. No fee; nothing more is charged.">
+<meta name="description" content="Cancel Audioctor: signed in, or with a link sent to your email. No fee; nothing more is charged.">
 <!-- The cancel page (2026-11-14, Consumer Protection Law §14ט: a plain way to cancel a subscription
      made online, asking for no more than a name and an email). worker/src/audioctor-subs.js:33 has
      built the cancellation link out of this path since the plan launched, and mails it with a token
@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="../css/account.css?v=19">
 <link rel="stylesheet" href="../css/streamdaw.css?v=12">
 <style>
+  .ul-lead{margin-bottom:26px}
   .cx-sum{margin:0 0 14px;font-size:16px}
   .cx-choice{display:grid;gap:10px;margin:0 0 16px}
   .cx-choice label{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line-2);border-radius:14px;background:var(--card);cursor:pointer;font-size:15px;line-height:1.45}
@@ -48,12 +49,19 @@
 <main data-autotxt>
 <section class="ul-main" id="cancel">
   <div class="wrap">
-    <p class="kicker">Audioctor Monthly · <span class="cx-he" lang="he">ביטול מנוי</span></p>
+    <p class="kicker">Audioctor · <span class="cx-he" lang="he">ביטול מנוי</span></p>
     <h1>Cancel a subscription.</h1>
     <p class="ul-lead">Cancelling stops every further charge at once. There is no fee.</p>
-    <p class="ul-lead">Bought Audioctor by the month or the year? Those are cancelled in <a href="../account.html#apps">your account › Apps › Manage or cancel</a>. This page is for the older Audioctor Monthly plan.</p>
 
     <div class="panel" id="cxWait"><p>Checking…</p></div>
+
+    <!-- a plan at Creem (monthly or yearly, since 2026-11-11): one button, to its page there -->
+    <div class="panel" id="cxPlan" hidden>
+      <p class="cx-sum" id="cxPlanSum"></p>
+      <p id="cxPlanEnd"></p>
+      <div class="cta"><button class="btn ink" type="button" id="cxPlanGo">Cancel Audioctor</button><a class="btn ghost" href="audioctor.html">Keep it</a></div>
+      <p class="lmsg" id="cxPlanMsg" role="status" aria-live="polite"></p>
+    </div>
 
     <!-- signed in, or a link from the email: the subscription and the two ways it can end -->
     <div class="panel" id="cxSub" hidden>
@@ -81,7 +89,7 @@
 
     <div class="panel" id="cxNone" hidden>
       <h2>Nothing to cancel here.</h2>
-      <p id="cxNoneText">There is no running Audioctor Monthly on this account. A plan bought by the month or the year is cancelled in <a href="../account.html#apps">your account</a>.</p>
+      <p id="cxNoneText">There is no running Audioctor plan on this account. A plan bought in the App Store is cancelled in your iPhone's Settings, under your name, Subscriptions.</p>
       <p>Subscribed with another email? Sign out from the account menu, top right, or <a href="#" id="cxUseEmail">get a link by email</a>.</p>
     </div>
 
@@ -112,7 +120,7 @@
 <script src="../js/account.js?v=3"></script>
 <script src="../js/account-ui.js?v=35"></script>
 <script src="../js/site-edit.js?v=29"></script>
-<script src="../js/audioctor-cancel.js?v=1"></script>
+<script src="../js/audioctor-cancel.js?v=2"></script>
 <script src="../js/consent.js?v=1"></script>
 <!-- visit tracking, after consent.js so snowConsent exists when it reads it -->
 <script src="../js/mutra-track.js?v=5"></script>

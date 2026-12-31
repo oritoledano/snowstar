@@ -480,6 +480,16 @@ export async function audioctorSubCancelLink(req, env) {
       footer: 'Did not ask for this? Ignore this email: nothing changes.',
       text: `Cancel Audioctor Monthly (the link works for 24 hours):\n${link}\n\nDid not ask for this? Ignore this email: nothing changes.`,
     }).catch(() => {});
+  } else {
+    const Cr = await import('./audioctor-creem.js');          // a plan at Creem: its own page there (2026-12-31)
+    const at = await Cr.cancelPageFor(env, email).catch(() => null);
+    if (at) await mail(env, email, {
+      subject: 'Cancel Audioctor', title: 'Cancel Audioctor',
+      intro: `Someone (we hope you) asked to cancel the Audioctor plan under this email. The button opens Creem, which takes the payments: cancel there, and Audioctor stays yours to the end of the ${at.plan === 'year' ? 'year' : 'month'} you paid for.`,
+      button: { href: at.url, label: 'Cancel Audioctor' },
+      footer: 'Did not ask for this? Ignore this email: nothing changes.',
+      text: `Cancel Audioctor on Creem's page, which takes the payments:\n${at.url}\n\nIt stays yours to the end of the ${at.plan === 'year' ? 'year' : 'month'} you paid for. Did not ask for this? Ignore this email: nothing changes.`,
+    }).catch(() => {});
   }
   return json({ ok: true });
 }

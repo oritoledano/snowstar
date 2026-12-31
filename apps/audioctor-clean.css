@@ -91,6 +91,7 @@ header.nav nav a{font-size:15px;font-weight:500}
 
 /* the prices */
 .plans{gap:14px}
+.plans~.team{margin:22px 0 0;text-align:center;color:var(--ink-2)}.plans~.team a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .plan{border:0;border-radius:26px;padding:30px 28px 28px;background:var(--card)}
 .plan.hot{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85);background:var(--card-2)}
 .plan .tag,.plan.hot .tag{font:700 19px/1 var(--sans);letter-spacing:-.02em;text-transform:none;color:var(--ink)}
@@ -132,3 +133,4 @@ header.nav nav a{font-size:15px;font-weight:500}
 /* signed in, on a phone: the mark keeps its shape */
 header.nav .logo{flex:none}header.nav .logo img{max-width:none}
 @media (max-width:460px){header.nav .wrap{gap:8px}header.nav .logo img{height:19px}.nav-tools{gap:6px}.nav-tools .btn.sm{padding:9px 12px;font-size:13px}}
+.plan[hidden],.plans~.team[hidden]{display:none}.plans~.team{text-wrap:balance}

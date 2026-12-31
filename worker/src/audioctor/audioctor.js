@@ -42,8 +42,10 @@ const TOKEN_TTL = 7 * 24 * 3600;         // emailed download link good for 7 day
 const PAGE = `${SITE}/apps/audioctor.html`;
 
 // What Audioctor sells: dollars, tax included (marketing/PRICING.md). The reseller renews both.
-export const PLANS = { monthly: { usdCents: 700, every: 'month', name: 'Audioctor Monthly' },
-                       year: { usdCents: 6000, every: 'year', name: 'Audioctor Yearly' } };
+// $19 and $119 since 2027-01 (Ori, 2026-12-31: "yes to 119"); $7 and $60 before. Whoever subscribed before keeps their price: Creem holds a
+// running subscription to the price it began at, and audioctor-creem.js's syncPrices() keeps the dates. To change one: here, and deploy.
+export const PLANS = { monthly: { usdCents: 1900, was: 700, every: 'month', name: 'Audioctor Monthly' },
+                       year: { usdCents: 11900, was: 6000, every: 'year', name: 'Audioctor Yearly' } };
 // Audioctor once: $49, VAT included, charged in shekels at the day's rate (Ori, 2026-10-20). Closed since 2026-10-30.
 export const ONCE_USD_CENTS = 4900;
 const isMonthly = (plan) => plan === 'monthly';
@@ -546,7 +548,8 @@ const FREE_SIGNUP_URL = `${PAGE}?get=free`;
  *  Mac app (0.1.22+, the site's copy and the App Store's) takes them from this answer once a day and keeps the last;
  *  seconds as the page shows them. Changing one here and deploying reaches every such Mac within a day. A field left
  *  out, or out of range, keeps what the app has. perDay 0 stops Free's exports altogether. */
-export const AUDIOCTOR_FREE_RULES = { perDay: 3, clipSeconds: 30, welcomeExports: 3, welcomeSeconds: 360 };
+export const AUDIOCTOR_FREE_RULES = { perDay: 3, clipSeconds: 30, welcomeExports: 3, welcomeSeconds: 360,   // 0.1.22 and 0.1.23
+                                      daySeconds: 60 };                                                   // 0.1.24 on: seconds of export a day
 
 /** Public (2026-11-12): the latest Audioctor on the site, for the app's Update button. The app (0.1.6+, site copy only)
  *  asks once a day and shows the button when this is newer than itself; the url opens in the browser. No user data. */
