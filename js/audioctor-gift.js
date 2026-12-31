@@ -44,7 +44,8 @@
     const mobile = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const win = /Windows/.test(ua);
     const box = document.querySelector('.gf-get');
-    const order = mobile ? ['ios', 'mac', 'win'] : win ? ['win', 'mac', 'ios'] : ['mac', 'ios', 'win'];
+    const pc = win && !box.querySelector('[data-os="win"]').hidden;   // Windows is hidden since 2026-12-31
+    const order = mobile ? ['ios', 'mac', 'win'] : pc ? ['win', 'mac', 'ios'] : ['mac', 'ios', 'win'];
     order.forEach((k, i) => {
       const a = box.querySelector(k === 'ios' ? '[data-store="ios"]' : `[data-os="${k}"]`);
       if (!a) return;

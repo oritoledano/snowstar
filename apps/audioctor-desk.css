@@ -68,6 +68,7 @@
 
 /* two computers */
 .dk-two{max-width:none;gap:14px}
+.dk-os[hidden]{display:none}.dk-two:has(>.dk-os[hidden]){grid-template-columns:minmax(0,1fr);max-width:560px}   /* Windows hidden, 2026-12-31: the Mac's card alone, in the middle */
 .dk-os{border:0;border-radius:26px;background:var(--card);padding:clamp(26px,3vw,40px)}
 .dk-os h3{font:760 clamp(30px,3vw,44px)/1 var(--sans);font-stretch:112%;letter-spacing:-.04em;margin-top:22px}
 .dk-os ul{font-size:17px;margin:16px 0 32px}

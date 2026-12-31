@@ -28,6 +28,10 @@
   const device = () => { const ua = navigator.userAgent || ''; if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'ios'; return /Android/i.test(ua) ? 'android' : ''; };
   const dev = device();
   const winUA = () => { try { const d = navigator.userAgentData; return d ? /win/i.test(d.platform || '') : /Windows|Win64|WOW64/i.test(navigator.userAgent || ''); } catch (e) { return false; } };
+  // Windows is closed since 2026-12-31 (Ori: hide the link until the PC build is finished). true opens it again, with the
+  // "hidden" taken off the data-os="win" buttons. Closed: a PC's unlabelled Download button leads to #download, which says
+  // where Audioctor runs. ?get=free&os=win still answers: it is the Update button of the people who have the app.
+  const WIN_OPEN = false;
   // { label } when this Mac is known to run something older than macOS 14, else null. Asked once.
   const macOld = (async () => {
     const ua = navigator.userAgent || '';
@@ -147,6 +151,7 @@
   })();
   (function () {   // the solid button is the file this computer wants; the other stays an outline
     if (dev || !winUA()) return;
+    if (!WIN_OPEN) { const n = document.getElementById('dlWin'); if (n) n.hidden = false; return; }
     document.querySelectorAll('.os-dl').forEach((g) => {
       const m = g.querySelector('[data-os="mac"]'), w = g.querySelector('[data-os="win"]');
       if (!m || !w) return;
@@ -167,6 +172,7 @@
     const d = a.closest('dialog'); if (d && d.open) d.close();   // the waitlist card's link: the sign-up can't open under a modal
     const os = osFor(a);
     if (dev && os !== 'android') { toStores(); return; }   // a phone can't run the Mac or Windows file
+    if (os === 'win' && !WIN_OPEN) { const t = $('download'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); else location.href = '/apps/audioctor.html#download'; return; }
     const old = os === 'mac' ? await macOld : null;
     if (old) { warnOld(old, 'page'); return; }
     go('page', os);
@@ -174,6 +180,7 @@
   document.querySelectorAll('[data-plan]').forEach((b) => b.addEventListener('click', () => keep(false)));
   (async function () {
     const direct = q.get('get') === 'free';
+    if (direct && !WIN_OPEN && winUA() && !osOk(q.get('os'))) { const t = $('download'); if (t) t.scrollIntoView({ block: 'center' }); return; }
     if (direct) {                                       // tidy the address; the wish is kept above
       keep(true, q.get('from') || 'link', osOk(q.get('os')) ? q.get('os') : (winUA() ? 'win' : 'mac'));
       const u = new URL(location.href); u.searchParams.delete('get'); u.searchParams.delete('from'); u.searchParams.delete('os');
