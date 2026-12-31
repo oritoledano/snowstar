@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="audioctor-tech.css?v=1">
 <link rel="stylesheet" href="audioctor-home.css?v=1">
 <link rel="stylesheet" href="audioctor-clean.css?v=1">
-<link rel="stylesheet" href="audioctor-desk.css?v=1">
+<link rel="stylesheet" href="audioctor-desk.css?v=2">
 <link rel="canonical" href="https://snowstar.company/apps/audioctor-desktop.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Snowstar">
@@ -95,7 +95,7 @@
               <a class="btn lime" href="/api/audioctor/download/free" data-free-dl data-os="mac"><svg class="os-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Download for Mac</a>
               <a class="btn ghost" href="/api/audioctor/download/free?os=win" data-free-dl data-os="win"><svg class="os-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg>Download for Windows</a>
             </div>
-            <a class="btn lime ab-phone" id="abMail" data-txt="audioctor.d3.phone" href="mailto:?subject=Audioctor%20for%20my%20Mac&amp;body=https%3A%2F%2Fsnowstar.company%2Fapps%2Faudioctor-desktop.html">Send it to my computer</a>
+            <a class="btn lime ab-phone" id="abMail" data-send data-txt="audioctor.d3.phone" href="mailto:?subject=Audioctor%20for%20my%20Mac&amp;body=https%3A%2F%2Fsnowstar.company%2Fapps%2Faudioctor-desktop.html">Send it to my computer</a>
           </div>
         </div>
       </div>
@@ -253,7 +253,7 @@
     </div>
   </section>
 
-  <!-- ── the two downloads of this page, a card each (js/audioctor-free.js; on an Intel Mac #dlIntel shows). ── -->
+  <!-- ── the two downloads of this page, a card each (js/audioctor-free.js; on an Intel Mac #dlIntel shows; on a phone the buttons go and .dk-send shows). ── -->
   <section class="last" id="download" aria-labelledby="getTitle">
     <div class="wrap">
       <div class="sec-head center"><h2 id="getTitle" data-txt="audioctor.d3.get.h2">Start free.</h2></div>
@@ -265,7 +265,7 @@
             <li data-txt="audioctor.d3.mac.2">Apple silicon and Intel</li>
             <li data-txt="audioctor.d3.mac.3">2.3 GB of sound models, fetched once</li>
           </ul>
-          <a class="btn lime" href="/api/audioctor/download/free" data-free-dl data-os="mac"><svg class="os-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Download for Mac</a>
+          <div class="os-dl" data-for="desktop"><a class="btn lime" href="/api/audioctor/download/free" data-free-dl data-os="mac"><svg class="os-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Download for Mac</a></div>
         </div>
         <div class="dk-os" style="text-align:left"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg>
           <h3 data-txt="audioctor.d3.win">Windows</h3>
@@ -273,9 +273,10 @@
             <li data-txt="audioctor.d3.win.1">Windows 10 or 11, 64-bit</li>
             <li data-txt="audioctor.d3.win.2">1.7 GB of sound models, fetched once</li>
           </ul>
-          <a class="btn lime" href="/api/audioctor/download/free?os=win" data-free-dl data-os="win"><svg class="os-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg>Download for Windows</a>
+          <div class="os-dl" data-for="desktop"><a class="btn lime" href="/api/audioctor/download/free?os=win" data-free-dl data-os="win"><svg class="os-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg>Download for Windows</a></div>
         </div>
       </div>
+      <div class="os-dl dk-send" data-for="mobile" hidden><a class="btn lime" data-send data-txt="audioctor.d3.phone" href="mailto:?subject=Audioctor%20for%20my%20Mac&amp;body=https%3A%2F%2Fsnowstar.company%2Fapps%2Faudioctor-desktop.html">Send it to my computer</a></div>
       <p class="dl-intel" id="dlIntel" hidden data-txt="audioctor.last.intel">This Mac has an Intel processor, and Audioctor runs on it: one file for Intel and Apple silicon, macOS 14 or later. On Intel the splitting runs on the processor, so it takes longer.</p>
       <p class="dk-more"><span data-txt="audioctor.d3.more">Every tool is free. Longer exports, from $5 a month.</span> <a href="audioctor.html#pricing" data-txt="audioctor.d3.more.go">See the plans</a></p>
     </div>
@@ -366,7 +367,7 @@
   new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; run(); }, { threshold: .2 }).observe(ul);
 })();
 // on a phone this page is a link to keep: share it, or mail it to yourself
-document.getElementById('abMail').addEventListener('click', (e) => { if (navigator.share) { e.preventDefault(); navigator.share({ title: 'Audioctor for my Mac', url: 'https://snowstar.company/apps/audioctor-desktop.html' }).catch(() => {}); } });
+document.querySelectorAll('[data-send]').forEach((a) => a.addEventListener('click', (e) => { if (navigator.share) { e.preventDefault(); navigator.share({ title: 'Audioctor for my Mac', url: 'https://snowstar.company/apps/audioctor-desktop.html' }).catch(() => {}); } }));
 </script>
 <!-- After the free download starts (js/audioctor-free.js): what to do when it lands. And before it, on a Mac older than
      macOS 14 (data-hint-os="old", 2026-12-09): the version, and Download anyway for another Mac. -->

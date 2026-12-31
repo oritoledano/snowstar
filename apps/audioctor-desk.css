@@ -71,6 +71,12 @@
 .dk-os{border:0;border-radius:26px;background:var(--card);padding:clamp(26px,3vw,40px)}
 .dk-os h3{font:760 clamp(30px,3vw,44px)/1 var(--sans);font-stretch:112%;letter-spacing:-.04em;margin-top:22px}
 .dk-os ul{font-size:17px;margin:16px 0 32px}
+.dk-os .os-dl{margin:auto 0 0;align-self:stretch;width:auto;max-width:none}
+.dk-os .os-dl .btn{flex:1 1 auto;margin:0}
+.dk-os:has(.os-dl[hidden]) ul{margin-bottom:0}
+/* on a phone (js/audioctor-free.js hides the downloads): one button, the page sent to the computer */
+.dk-send{justify-content:center;margin-top:28px}
+.os-dl[hidden]~.ab-phone{display:inline-flex}
 .dk-more{font-size:17px;margin-top:28px}
 .dk-more a{color:var(--ink)}
 @media (max-width:900px){.tech-copy h2{font-size:clamp(34px,9.4vw,46px)}.tech-stage{grid-template-columns:minmax(0,1fr);gap:32px}.tech-cam{max-width:none;max-height:none}.tech-copy p,.tech-read{max-width:none}.tech-more{max-width:none;gap:36px}}
