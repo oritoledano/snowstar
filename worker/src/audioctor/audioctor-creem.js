@@ -57,6 +57,7 @@ const couponLabel = (c) => (c.kind === 'percent' ? `${c.value}% off` : c.kind ==
 const NOTICE_DAYS = 14;                        // a year's renewal is announced this long before
 const APP = 'audioctor';
 const SUCCESS_URL = `${SD.SITE}/apps/audioctor.html?paid=1#pricing`;
+const OFFER_URL = `${SD.SITE}/apps/audioctor-gift.html?paid=1`;      // a discount link (audioctor-gift.html?c=): back to its page
 
 /** Is Audioctor sold through Creem (switched on, with a key)? Its products may still be missing: see ready(). */
 export const on = (env) => String(env.AUDIOCTOR_BILLING || '') === 'creem' && C.hasKey(env);
@@ -108,7 +109,7 @@ export async function couponCheck(env, code) {
   const problem = couponProblem(c, (await SD.shekelsFor(env, year)).amount);
   if (problem) return json({ ok: false, reason: problem });
   const { cents, off } = await usdAfterCoupon(env, c, year);
-  return json({ ok: true, code: c.code, kind: c.kind, value: c.value, currency: 'USD', off, amount: cents, usdCents: cents,
+  return json({ ok: true, code: c.code, kind: c.kind, value: c.value, currency: 'USD', off, amount: cents, usdCents: cents, listCents: year,
                 free: cents <= 0, forOne: !!c.for_email,
                 label: `${couponLabel(c)} the first year${c.for_email ? ', for the account it was made for' : ''}` });
 }
@@ -157,7 +158,7 @@ export async function checkout(env, user, body) {
     ch = await C.api(env, 'POST', '/v1/checkouts', {
       // bought on the app's sign-in page (audioctor-connect.js): back there, where the app is waiting for its key
       product_id: cf[productKey(plan)], request_id: ref, units: 1,
-      success_url: /^[A-Za-z0-9_-]{16,64}$/.test(String(body.connect || '')) ? `${SD.SITE}/apps/audioctor-connect.html?c=${body.connect}&paid=1` : SUCCESS_URL,
+      success_url: /^[A-Za-z0-9_-]{16,64}$/.test(String(body.connect || '')) ? `${SD.SITE}/apps/audioctor-connect.html?c=${body.connect}&paid=1` : body.offer === true ? OFFER_URL : SUCCESS_URL,
       customer: { email }, ...(discount ? { discount_code: discount } : {}),
       metadata: { app: APP, ref, plan, user_id: user.id || '', machine: machine || '' },
     });

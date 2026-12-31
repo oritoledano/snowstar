@@ -57,7 +57,7 @@
       { key: 'stash',     label: 'Scans',     tabs: ['scans', 'codes'] },
     ] },
     { key: 'audioctor', label: 'Audioctor', pages: [
-      { key: 'ad', label: 'App', tabs: ['subscribers', 'people', 'usage', 'tests', 'give', 'keys', 'reports', 'orders', 'codes', 'releases'] },
+      { key: 'ad', label: 'App', tabs: ['give', 'subscribers', 'people', 'devices', 'usage', 'tests', 'reports', 'orders', 'releases'] },
       { key: 'flow', label: 'Releases' },
       { key: 'map', label: 'Map 3D' },
     ] },
@@ -112,6 +112,8 @@
     jobs: 'snowstar/jobs', alerts: 'system/alerts', pipeline: 'system/pipeline',
     // parked, but still reachable by hash for the same reason it always was
     clearlist: 'general/people',
+    // one place to give (2026-12-31): codes and give became Give, and keys was always the devices
+    'audioctor/ad/codes': 'audioctor/ad/give', 'audioctor/ad/keys': 'audioctor/ad/devices',
   };
 
   const pageOf = (g, p) => (NAV.find((x) => x.key === g) || { pages: [] })
@@ -169,6 +171,7 @@
   /* Every other tab slug reads fine as its own label; these two would show as
      "stashscans" / "stashcodes", so they get a spoken name. */
   const TAB_LABEL = { stashscans: 'scans', stashcodes: 'codes' };
+  const tabLabel = (t) => (page === 'ad' && t === 'give' ? 'Free & discounts' : t);
 
   /* Money and dates, once. These existed five times each, and the copies were
      NOT identical — some rounded to whole shekels, some showed agora, some said
@@ -216,7 +219,7 @@
           <span>${g.label}</span><b>${pg ? pg.label : ''}</b>
         </div>
         ${pg && pg.tabs ? `<div class="db-subtabs">${pg.tabs.map((t) =>
-          `<button class="db-subtab${t === tab ? ' on' : ''}" data-t="${t}">${t}</button>`).join('')}</div>` : ''}
+          `<button class="db-subtab${t === tab ? ' on' : ''}" data-t="${t}">${tabLabel(t)}</button>`).join('')}</div>` : ''}
         ${inner}
       </div>
     </div>`;
@@ -307,10 +310,9 @@
     'audioctor/ad/usage':          () => paintAudioctorUsage(),
     'audioctor/ad/tests':          () => paintAudioctorTests(),
     'audioctor/ad/give':           () => paintAudioctorGive(),
-    'audioctor/ad/keys':           () => paintAudioctor('keys'),
+    'audioctor/ad/devices':        () => paintAudioctor('devices'),
     'audioctor/ad/reports':        () => paintAudioctorReports(),
     'audioctor/ad/orders':         () => paintAudioctor('orders'),
-    'audioctor/ad/codes':          () => paintAudioctor('codes'),
     'audioctor/ad/releases':       () => paintAudioctor('releases'),
     'streamdaw/sdaw/orders':       () => paintStreamdaw('orders'),
     'streamdaw/sdaw/subscriptions': () => paintStreamdaw('subscriptions'),
@@ -4524,7 +4526,7 @@
             { label: 'Version', get: (r) => esc(r.version || '') },
             { label: 'When', get: (r) => when(r.created_at, { time: true }) },
           ])}</div>`;
-    } else if (tab === 'keys') {
+    } else if (tab === 'devices') {
       /* Devices per account (2026-12-08, Ori: the licence goes by the account, as on the iPhone; tell an iPhone from a
          Mac, a PC and an Android). The kind comes from the app's Sign in (audioctor-connect.js platformOf); a key asked
          for by machine ID says "device". Waiting first: somebody has paid and that device is not unlocked yet. */
@@ -4567,32 +4569,6 @@
             { label: 'Status', get: (r) => `<span class="pill${r.status === 'granted' ? ' good' : ''}">${esc(r.status)}</span>` },
             { label: 'When', get: (r) => when(r.created_at, { time: true }) },
           ])}</div>`;
-    } else if (tab === 'codes') {
-      // A new code here (2026-11-17, Ori: "let me make codes from the dashboard"): the gift (a free first year for one
-      // person, bound to their email, as Gal's and Dalit's) or a discount; POST /audioctor/coupon (audioctor.js)
-      body = `<div class="db-panel"><h2>New code</h2>
-        <div class="ar-grid">
-          <label class="ar-f"><span>For (name)</span><input id="adc-name" type="text" maxlength="60" placeholder="Dalit Nemirovsky"></label>
-          <label class="ar-f"><span>Only for this email (blank = anyone with the link)</span><input id="adc-email" type="email" maxlength="120" placeholder="their sign-in email"></label>
-          <label class="ar-f"><span>What it gives</span><select id="adc-kind">
-            <option value="gift">A free first year</option><option value="percent">% off the first year</option>
-            <option value="usd">$ off the first year</option></select></label>
-          <label class="ar-f"><span>How much</span><input id="adc-value" type="number" min="1" value="100" disabled></label>
-          <label class="ar-f"><span>Uses (0 = no limit)</span><input id="adc-uses" type="number" min="0" value="1"></label>
-          <div class="ar-f"><span>&nbsp;</span><button class="rv-btn rv-ok" id="adc-make" type="button">Make the code</button></div>
-        </div>
-        <p class="db-empty adc-said" style="padding:10px 0 0"></p></div>
-        <div class="db-panel" style="margin-top:14px"><h2>Discount codes</h2>
-        ${table(d.coupons || [], [
-          { label: 'Code', get: (r) => `<code>${esc(r.code)}</code>` },
-          { label: 'Worth', get: (r) => r.kind === 'percent' ? r.value + '%' : money(r.value, 0) },
-          { label: 'Used', num: true, get: (r) => r.max_uses ? `${r.used}/${r.max_uses}` : String(r.used) },
-          { label: 'Expires', get: (r) => when(r.expires_at) },
-          { label: 'On', get: (r) => r.active ? 'yes' : 'no' },
-          { label: 'For', get: (r) => (r.for_email ? esc(r.for_email) : 'anyone') },
-          { label: 'Link', get: (r) => copyLinkBtn(codeLink('audioctor', r.code)) },
-        ])}
-        </div>`;
     } else {
       body = `<div class="db-panel"><h2>Releases</h2>
         ${table(d.releases || [], [
@@ -4605,30 +4581,6 @@
     }
 
     paint(`<div>${warn}${body}</div>`);
-    if (tab === 'codes') { wireCopy(); wireAdCode(); }
-  }
-
-  function wireAdCode() {
-    const $id = (x) => document.getElementById(x);
-    const kind = $id('adc-kind'), value = $id('adc-value'), said = document.querySelector('.adc-said');
-    if (!kind) return;
-    kind.addEventListener('change', () => { value.disabled = kind.value === 'gift'; if (kind.value === 'gift') value.value = 100; });
-    $id('adc-make').addEventListener('click', async () => {
-      const name = $id('adc-name').value.trim(), email = $id('adc-email').value.trim(), k = kind.value;
-      const r = await post('/audioctor/coupon', {
-        kind: k === 'usd' ? 'usd' : 'percent', value: k === 'gift' ? 100 : Number(value.value),
-        code: k === 'gift' ? 'GIFT-' + Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[^A-Z0-9]/g, 'X') : '',
-        max_uses: Number($id('adc-uses').value) || 0, for_email: email,
-        note: (k === 'gift' ? 'A free year: gift' : 'Code') + (name ? ` (${name})` : ''),
-      }).catch(() => null);
-      if (r && r.ok) {
-        const url = codeLink('audioctor', r.code);
-        await paintAudioctor('codes');
-        const s2 = document.querySelector('.adc-said');
-        if (s2) { s2.innerHTML = `Made <code>${esc(r.code)}</code>${name ? ' for ' + esc(name) : ''} · send this link: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a> ${copyLinkBtn(url)}`; wireCopy(); }
-      } else said.textContent = r && r.error === 'bad_email' ? 'That email doesn\u2019t look right.'
-        : r && r.error === 'code_taken' ? 'That code already exists. Try again.' : (r && r.error) || 'Could not make that code.';
-    });
   }
 
   /* Usage (2026-12-05, Ori: "who downloaded, who uses it, when, how many files were opened and exported, which tools
@@ -4702,91 +4654,16 @@
     window.SnowstarTests.wire(app, d, abView, { again: paintAudioctorTests, post: (b) => post('/audioctor/ab/test', b) });
   }
 
-  /* Give (2026-12-05): a plan for an email, at once and free, no code and no checkout. Ori sent his daughter a gift
-     code and the iPhone took her to the App Store's checkout, where there is nowhere to type it. The person signs in
-     with that email in Audioctor and the plan is there; the key ends when the plan does. POST /api/audioctor/gift. */
+  /* Free & discounts (js/dashboard-give.js, 2026-12-31): one place to give somebody a plan or a discount, by email or by a
+     link, with the message to send. It took the place of Give a plan, Gift link and New code. */
+  let giveView = null;
   async function paintAudioctorGive() {
-    const [d, gc] = await Promise.all([get('/audioctor/gift'), get('/audioctor/gift/codes').catch(() => ({ codes: [] }))]);
-    const now = Date.now() / 1000;
-    const state = (g) => g.status !== 'active' ? `<span class="pill">ended ${when(g.revoked_at)}</span>`
-      : g.expires_at && g.expires_at < now ? '<span class="pill">over</span>' : '<span class="pill good">active</span>';
-    paint(`<div><div class="db-panel"><h2>Give a plan</h2>
-      <div class="ar-grid">
-        <label class="ar-f"><span>Their email (the one they sign in with)</span><input id="adg-email" type="email" maxlength="120" placeholder="name@example.com"></label>
-        <label class="ar-f"><span>For</span><select id="adg-months">
-          <option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option>
-          <option value="12" selected>1 year</option><option value="24">2 years</option></select></label>
-        <label class="ar-f"><span>Note (only you see it)</span><input id="adg-note" type="text" maxlength="80" placeholder="Elia"></label>
-        <div class="ar-f"><span>&nbsp;</span><button class="rv-btn rv-ok" id="adg-give" type="button">Give</button></div>
-      </div>
-      <p class="db-empty adg-said" style="padding:10px 0 0">No email is sent: tell them to open Audioctor, press Sign in and use this
-        email. The Mac and Windows apps have Sign in now; the iPhone and Android apps get it in their next build.</p></div>
-      <div class="db-panel" style="margin-top:14px"><h2>Gift link</h2>
-      <div class="ar-grid">
-        <label class="ar-f"><span>Each person gets</span><select id="agc-months">
-          <option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option>
-          <option value="12" selected>1 year</option><option value="24">2 years</option></select></label>
-        <label class="ar-f"><span>How many people</span><input id="agc-uses" type="number" min="1" max="1000" value="1"></label>
-        <label class="ar-f"><span>Note (only you see it)</span><input id="agc-note" type="text" maxlength="80" placeholder="Shayna"></label>
-        <div class="ar-f"><span>&nbsp;</span><button class="rv-btn rv-ok" id="agc-make" type="button">Make the link</button></div>
-      </div>
-      <p class="db-empty agc-said" style="padding:10px 0 0">No email needed: send the link. They open it, make an account or sign in
-        (email or Google) and press Take it. The plan lands on their account and shows under Given; then Sign in in
-        any Audioctor app. Never inside the iPhone app: the link is for a browser.</p>
-      ${(gc.codes || []).length ? table(gc.codes, [
-          { label: 'Note', get: (c) => `<b>${esc(c.note || '—')}</b>` },
-          { label: 'Code', get: (c) => `<code>${esc(c.code)}</code>` },
-          { label: 'Gives', get: (c) => c.months === 12 ? '1 year' : c.months === 1 ? '1 month' : c.months % 12 ? c.months + ' months' : (c.months / 12) + ' years' },
-          { label: 'Taken', num: true, get: (c) => `${c.used}/${c.uses}` },
-          { label: 'By', get: (c) => (c.taken || []).map((t) => `${esc(t.email)} <small style="opacity:.6">${when(t.at)}</small>`).join('<br>') || '' },
-          { label: 'State', get: (c) => c.state === 'open' ? '<span class="pill good">open</span>' : `<span class="pill">${esc(c.state.replace('_', ' '))}</span>` },
-          { label: 'Link', get: (c) => c.state === 'open' ? copyLinkBtn(c.url) : '' },
-          { label: '', get: (c) => c.state === 'open' ? `<button class="rv-btn" data-gcend="${c.id}" type="button">Switch off</button>` : '' },
-        ]) : ''}</div>
-      <div class="db-panel" style="margin-top:14px"><h2>Given <span class="pill">${(d.gifts || []).length}</span></h2>
-        ${table(d.gifts || [], [
-          { label: 'Email', get: (g) => `<b>${esc(g.email)}</b>` },
-          { label: 'State', get: state },
-          { label: 'Given', get: (g) => when(g.created_at) },
-          { label: 'Until', get: (g) => when(g.expires_at) },
-          { label: 'Devices', get: (g) => g.platforms ? esc(String(g.platforms).split(',').map((p) => ({ mac: 'Mac', windows: 'PC', ios: 'iPhone', android: 'Android' }[p] || 'device')).join(', ')) : (g.devices || '') },
-          { label: '', get: (g) => g.status === 'active' ? `<button class="rv-btn" data-gend="${g.id}" type="button">End now</button>` : '' },
-        ])}</div></div>`);
-    const $id = (x) => document.getElementById(x);
-    $id('adg-give').addEventListener('click', async () => {
-      const said = document.querySelector('.adg-said');
-      const r = await post('/audioctor/gift', { email: $id('adg-email').value.trim(), months: Number($id('adg-months').value),
-        note: $id('adg-note').value.trim() }).catch(() => null);
-      if (r && r.ok) {
-        await paintAudioctorGive();
-        const s2 = document.querySelector('.adg-said');
-        if (s2) s2.innerHTML = `Given: <b>${esc(r.email)}</b> until ${when(r.expires_at)}. Tell them: open Audioctor, Sign in, with this email.`;
-      } else said.textContent = r && r.error === 'bad_email' ? 'That email doesn’t look right.' : (r && r.error) || 'Could not give it.';
-    });
-    app.querySelectorAll('[data-gend]').forEach((b) => b.addEventListener('click', async () => {
-      if (!confirm('End this plan now? A key already on their device keeps working to its own end date.')) return;
-      await post('/audioctor/gift/end', { id: +b.dataset.gend }).catch(() => null);
-      paintAudioctorGive();
-    }));
-    /* Gift link (2026-12-14, Ori: give Shayna a plan "without asking people for their emails"). A code with a length,
-       a number of people and a note; the link opens apps/audioctor-gift.html, where they sign up or in and take it.
-       POST /api/audioctor/gift/code (worker audioctor-gift.js). */
-    $id('agc-make').addEventListener('click', async () => {
-      const said = document.querySelector('.agc-said');
-      const r = await post('/audioctor/gift/code', { months: Number($id('agc-months').value), uses: Number($id('agc-uses').value),
-        note: $id('agc-note').value.trim() }).catch(() => null);
-      if (r && r.ok) {
-        await paintAudioctorGive();
-        const s2 = document.querySelector('.agc-said');
-        if (s2) { s2.innerHTML = `Made${r.note ? ' for <b>' + esc(r.note) + '</b>' : ''}: send this link · <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a> ${copyLinkBtn(r.url)}`; wireCopy(); }
-      } else said.textContent = r && r.error === 'bad_uses' ? 'How many people: 1 to 1000.' : (r && r.error) || 'Could not make the link.';
-    });
-    app.querySelectorAll('[data-gcend]').forEach((b) => b.addEventListener('click', async () => {
-      if (!confirm('Switch this link off? Plans already taken with it keep running (End now on each, under Given).')) return;
-      await post('/audioctor/gift/code/end', { id: +b.dataset.gcend }).catch(() => null);
-      paintAudioctorGive();
-    }));
-    wireCopy();
+    const G = window.SnowstarGive;
+    giveView = giveView || G.fresh();
+    const [g, c, a] = await Promise.all([get('/audioctor/gift'), get('/audioctor/gift/codes').catch(() => ({})), get('/audioctor/admin').catch(() => ({}))]);
+    const d = { gifts: g.gifts || [], codes: c.codes || [], coupons: a.coupons || [] };
+    const draw = () => { paint(G.html(d, giveView)); G.wire(app, d, giveView, { post, again: paintAudioctorGive, redraw: draw }); };
+    draw();
   }
 
   /* Visits — one row per visit, the whole visit in it.

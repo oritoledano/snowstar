@@ -64,7 +64,7 @@ const adminLog = (env, user, action, subject, detail) => env.DB.prepare(
 export async function giftCodeCreate(req, env, user) {
   if (!user || !user.admin) return json({ error: 'forbidden' }, 403);
   const b = await body(req);
-  const months = int(b.months, 36);
+  const months = int(b.months, 12);      // a key takes at most 400 days (audioctor-keys.js): a longer plan unlocked nothing (found 2026-12-31)
   if (!months) return json({ error: 'bad_months' }, 400);
   const uses = int(b.uses, 1000);
   if (!uses) return json({ error: 'bad_uses' }, 400);

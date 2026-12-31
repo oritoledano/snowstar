@@ -10,7 +10,16 @@
  *        page address seen in a history never fetches anyone's key. `short` is shown in both, to match.
  *   POST /audioctor/connect/info    {c}                    the page: the Mac, the short code, who is signed in, owned
  *   POST /audioctor/connect/approve {c}                    the page, signed in: this Mac is this account's
- *   POST /audioctor/connect/poll    {poll, machine}        the app: waiting | no_plan | issued {key} | limit | expired
+ *   POST /audioctor/connect/poll    {poll, machine, back?}  the app: waiting | no_plan | issued {key} | limit | expired
+ *
+ * Without a code to compare (2026-12-31, Ori: "it looks odd and unrelated"): the iPhone's page opens in iOS's own
+ * sign-in sheet, which hands a last address (audioctor://connected?s=…) to the app that opened it and to nobody else.
+ * Such an app starts with back: true; the page signs in and connects with no code and no Connect, and the poll then
+ * needs the `s` only that phone was given. A link made by someone else and sent to a signed-in person gives its maker
+ * nothing: the `s` stays in the browser that opened it. Every other app still shows its code, and asks for the press.
+ *
+ * An iPhone signed in with no plan asks its poll again when it is opened: a plan given later (the dashboard's Give)
+ * reaches it without signing out. So an approved row is kept past its end.
  *
  * The key is made by requestKey (audioctor.js), as on the unlock page: the same Mac limit, the same email, the same
  * Renewal line for a plan. start and poll come from the app (no cookie, no Origin: CSRF-exempt, rate-limited);
@@ -19,7 +28,7 @@
  *   schema-audioctor-connect.sql
  */
 import { currentUser } from '../shared/session.js';
-import { randB64 } from '../shared/crypto.js';
+import { randB64, safeEqual } from '../shared/crypto.js';
 import * as SD from './audioctor.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
@@ -68,12 +77,12 @@ export async function connectStart(req, env) {
   if (wait) return json({ error: 'slow_down', retryIn: wait }, 429);
   const app = APP_VER.test(String(b.app || '')) ? String(b.app) : null;
   const name = String(b.name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 60) || null;
-  const poll = urlsafe(24), page = urlsafe(16), short = shortCode(), t = now();
+  const poll = urlsafe(24), page = urlsafe(16), short = shortCode(), t = now(), back = b.back === true ? urlsafe(24) : null;
   await env.DB.prepare(
-    `INSERT INTO audioctor_connect (poll, page, short, machine_id, mac_name, app_version, platform, created_at, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).bind(poll, page, short, machine, name, app, platformOf(req, b), t, t + WAIT).run();
-  return json({ poll, url: `${PAGE}?c=${page}`, short, expiresIn: WAIT, every: 2 });
+    `INSERT INTO audioctor_connect (poll, page, short, machine_id, mac_name, app_version, platform, created_at, expires_at, back)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(poll, page, short, machine, name, app, platformOf(req, b), t, t + WAIT, back).run();
+  return json({ poll, url: `${PAGE}?c=${page}`, short, expiresIn: WAIT, every: 2, ...(back ? { back: true } : {}) });
 }
 
 /** The page: what it is connecting, and to whom. */
@@ -85,7 +94,7 @@ export async function connectInfo(req, env) {
   const user = await currentUser(req, env).catch(() => null);
   const ent = user ? await SD.activeEntitlement(env, user) : null;
   return json({
-    short: r.short, mac: r.mac_name, app: r.app_version, platform: r.platform || null,
+    short: r.back ? null : r.short, back: !!r.back, mac: r.mac_name, app: r.app_version, platform: r.platform || null,
     expired: r.expires_at <= now() && !r.done_at, done: !!r.done_at,
     approved: !!r.user_id, mine: !!(user && r.user_id === user.id),
     signedIn: !!user, email: user ? user.email : null,
@@ -107,7 +116,7 @@ export async function connectApprove(req, env) {
   await env.DB.prepare(
     'UPDATE audioctor_connect SET user_id = ?, email = ?, approved_at = ?, expires_at = MAX(expires_at, ?) WHERE page = ?'
   ).bind(user.id, String(user.email || '').toLowerCase(), now(), now() + (ent ? WAIT : BUY), r.page).run();
-  return json({ ok: true, plan: ent ? ent.plan : null, machine: r.machine_id });
+  return json({ ok: true, plan: ent ? ent.plan : null, machine: r.machine_id, ...(r.back ? { back: r.back } : {}) });
 }
 
 /** The app asks how far it is. A key is made once the account has a plan, and handed over here. */
@@ -117,7 +126,9 @@ export async function connectPoll(req, env) {
   if (!machine || !ID_RE.test(String(b.poll || ''))) return json({ error: 'bad_request' }, 400);
   const r = await row(env, 'poll', String(b.poll));
   if (!r || r.machine_id !== machine) return json({ status: 'expired' });
-  if (!r.user_id) return json(r.expires_at <= now() ? { status: 'expired' } : { status: 'waiting', short: r.short });
+  // approved or not, an app that said back is told nothing until it brings what its own sheet was handed
+  if (!r.user_id || (r.back && !safeEqual(String(b.back || ''), r.back)))
+    return json(r.expires_at <= now() ? { status: 'expired' } : { status: 'waiting', ...(r.back ? {} : { short: r.short }) });
   const user = { id: r.user_id, email: r.email };
   const ent = await SD.activeEntitlement(env, user);
   if (!ent) return json(r.expires_at <= now() ? { status: 'expired' } : { status: 'no_plan', email: r.email });

@@ -203,7 +203,7 @@ export async function audioctorGift(req, env, user) {
   const b = await req.json().catch(() => ({}));
   const email = String(b.email || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) return json({ error: 'bad_email' }, 400);
-  const months = int(b.months, 36);
+  const months = int(b.months, 12);      // a key takes at most 400 days (audioctor-keys.js): a longer plan unlocked nothing (found 2026-12-31)
   if (!months) return json({ error: 'bad_months' }, 400);
   const end = new Date(); end.setUTCMonth(end.getUTCMonth() + months);
   const expiresAt = Math.floor(end.getTime() / 1000);

@@ -10,6 +10,9 @@
    (1.5 asks for one at the first export, 2026-12-14). No plans, prices or checkout; an account without a plan reads "Done.
    Go back to Audioctor to export." (the app's poll gets no_plan and goes on). The page's CSS hides the rest under
    body.from-ios (App Review 3.1.1, 4.8).
+   An iPhone from the version after 1.7 (2026-12-31, Ori: the code "looks odd and unrelated") opens the page in iOS's own
+   sign-in sheet: info says back, so there is no code and nothing to press; approve answers with `back`, and
+   audioctor://connected?s=<back> closes the sheet and hands it to that app alone.
    ?do=delete (2026-12-14, App Review 5.1.1(v): the iPhone's "Delete account" opens ?from=ios&do=delete; privacy.html links
    ?do=delete): sign in if need be, then delete the account everywhere with one press. No ?c, no Connect.
      POST /api/account/delete            {confirm: 'delete'} → {ok} | {error, reason}; signs the browser out  */
@@ -26,17 +29,22 @@
   const NOPLAN = ios ? 'cnNoPlan' : 'cnPlans';
   if (ios) {
     document.body.classList.add('from-ios');
-    $('cnKicker').textContent = 'Audioctor on your iPhone';
-    $('cnAnonText').innerHTML = 'Audioctor on <b class="cnMacName">your iPhone</b> asked to sign in. Use your Snowstar account, or create one with your email.';
   }
-  const show = (id) => PANELS.forEach((p) => { const el = $(p); if (el) el.hidden = p !== id; });
+  /* one step at a time, each with its own line (2026-12-31); a step reached moves the ball (js/audioctor-join.js) */
+  const TITLES = { cnBad: 'Once more.', cnAnon: 'Come on in.', cnAsk: 'Same code?', cnPlans: 'Pick a plan.', cnNoPlan: 'Connected.', cnDone: 'Unlocked.', cnPaying: 'Got it.', cnDeleted: 'Deleted.' };
+  let step = '';
+  const show = (id) => {
+    PANELS.forEach((p) => { const el = $(p); if (el) el.hidden = p !== id; });
+    if (TITLES[id] && !(del && id !== 'cnDeleted')) $('cnTitle').textContent = TITLES[id];
+    const B = window.AudioctorBall; if (B && id !== step) { B.warm({ cnAsk: .7, cnBad: .1 }[id] || 1); if (step) B.kick(); } step = id;
+  };
   const fill = (cls, text) => document.querySelectorAll('.' + cls).forEach((el) => { el.textContent = text; });
   const acct = () => window.SnowstarAccount;
   async function ready() { const M = acct(); if (!M || M.ready) return; await new Promise((r) => { const off = M.onChange(() => { off(); r(); }); }); }
   const post = (path, body) => fetch(path, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, d: await r.json().catch(() => ({})) }));
   const paid = q.get('paid') === '1';
-  let timer = 0;
+  let timer = 0, asked = false;
 
   let deleted = false;
   async function drawDelete() {
@@ -70,18 +78,32 @@
     await ready();
     const { status, d } = await post('/api/audioctor/connect/info', { c }).catch(() => ({ status: 0, d: {} }));
     if (status !== 200) { show('cnBad'); return; }
-    if (d.platform === 'windows' && !ios) { DEV = 'PC'; $('cnKicker').textContent = 'Audioctor on your PC'; }
+    if (d.platform === 'windows' && !ios) DEV = 'PC';
     fill('cnMacName', d.mac || 'your ' + DEV);
     fill('cnEmail', d.email || '');
     $('cnShort').textContent = d.short || '';
     if (d.done) { show('cnDone'); return; }
     if (d.expired) { show('cnBad'); return; }
-    if (!d.signedIn) { show('cnAnon'); return; }
+    // the fields at once, not behind a button: a new account from the iPhone (its first export asks for one), a sign-in from a computer
+    if (!d.signedIn) { show('cnAnon'); if (!asked) { asked = true; openAuth(ios ? 'signup' : 'login'); } return; }
     if (d.approved && !d.mine) { $('cnBadText').textContent = 'Another account connected this ' + DEV + '. In Audioctor, press Sign in again.'; show('cnBad'); return; }
+    if (d.back) { goBack(); return; }
     if (!d.approved) { show('cnAsk'); return; }
     if (d.plan) { show('cnDone'); return; }
     if (paid && !ios) { show('cnPaying'); timer = setTimeout(draw, 3000); return; }    // the webhook is on its way
     show(NOPLAN);
+  }
+
+  let going = false;
+  async function goBack() {
+    if (going) return; going = true;
+    const { status, d } = await post('/api/audioctor/connect/approve', { c }).catch(() => ({ status: 0, d: {} }));
+    going = false;
+    if (status === 401) { openAuth('login'); return; }
+    if (status !== 200 || !d.back) { $('cnBadText').textContent = d.reason || 'That did not work. Close this page and try again.'; show('cnBad'); return; }
+    $('cnBack').href = 'audioctor://connected?s=' + encodeURIComponent(d.back); $('cnBack').hidden = false;
+    show('cnNoPlan');
+    location.href = $('cnBack').href;
   }
 
   async function connect() {
@@ -119,9 +141,9 @@
     open(mode, reason(mode), 'audioctor');
   }
   const reason = (m) => del ? 'Sign in to the account you want to delete.'
-    : m === 'signup' ? 'Make your Snowstar account to connect Audioctor.' : 'Sign in to connect Audioctor on your ' + DEV + '.';
-  // The modal's own switch (New here? / Already have an account?) sets its generic line ("No card…"): on the iPhone, ours.
-  if (ios) [['.auth-to-signup button', 'signup'], ['.auth-to-login button', 'login']].forEach(([sel, m]) => {
+    : m === 'signup' ? 'Your free Audioctor account.' : 'Sign in, and your ' + DEV + ' is connected.';
+  // The card's own switch (New here? / Already have an account?) sets its general line: here, ours.
+  [['.auth-to-signup button', 'signup'], ['.auth-to-login button', 'login']].forEach(([sel, m]) => {
     const b = document.querySelector(sel), sub = document.querySelector('.auth-modal .auth-sub');
     if (b && sub) b.addEventListener('click', () => { sub.textContent = reason(m); });
   });
@@ -129,7 +151,6 @@
   if (del) {
     document.body.classList.add('do-delete');
     document.title = 'Delete your account | Snowstar';
-    $('cnKicker').textContent = 'Your Snowstar account';
     $('cnTitle').textContent = 'Delete your account.';
     if (ios) { $('cnDelApple').hidden = false; $('cnDeletedText').textContent = 'It is gone from Mutra, StreamDAW and Audioctor. Go back to Audioctor.'; }
     $('cnDelSignin').addEventListener('click', () => openAuth('login'));
