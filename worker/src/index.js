@@ -587,7 +587,7 @@ async function handle(req, env, ctx) {
   if (path === '/audioctor/admin' && method === 'GET') return audioctorAdmin(env, await currentUser(req, env));
   // Every app's daily counts (no cookie, no Origin: CSRF-exempt, rate-limited), what the dashboard draws of them, and
   // a plan given to an email from the dashboard (audioctor-usage.js)
-  if (path === '/audioctor/usage' && method === 'POST') return audioctorUsage(req, env);
+  if (path === '/audioctor/usage' && method === 'POST') return audioctorUsage(req, env, ctx);
   if (path === '/audioctor/usage/admin' && method === 'GET') return audioctorUsageAdmin(req, env, await currentUser(req, env));
   // tests (A/B): the apps ask and tell, the dashboard reads and decides (audioctor-ab.js). The apps send no Origin.
   if (path === '/audioctor/ab' && method === 'POST') return audioctorAb(req, env);

@@ -9,6 +9,9 @@
  *         exported, exportedSec, tools:{name: files}}]}
  *        A day the app sends again replaces what it sent before (its counts only grow within a day).
  *        Nothing about a file's content: the apps count, they never send names, sound or text.
+ *        A phone seen for the first time mails the owner (2026-12-31, Ori: "an alert every time somebody downloads
+ *        the app to a phone"). Apple and Google tell nobody of one download, so this is the nearest true thing: a
+ *        copy's first ping, a minute after it first opens. A copy that never opens, or has the switch off, is not seen.
  *   GET  /audioctor/usage/admin  the dashboard (admin): per day, per app, the tools, the copies
  *   POST /audioctor/gift         the dashboard (admin): {email, months, note} a plan for that email, at once, free
  *   POST /audioctor/gift/end     the dashboard (admin): {id} ends a given plan now
@@ -21,6 +24,7 @@
  *   schema-audioctor-usage.sql
  */
 import * as SD from './audioctor.js';
+import { sendMail } from '../shared/mail.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -31,9 +35,35 @@ const TOOL_RE = /^[a-z][a-z0-9-]{0,31}$/;
 const int = (v, max = 1e7) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0; };
 const pick = (v, re, len = 32) => { const s = String(v == null ? '' : v).slice(0, len); return re.test(s) ? s : null; };
 const dayStr = (sec) => new Date(sec * 1000).toISOString().slice(0, 10);
+const owner = (env) => env.ALERT_TO || 'oritoledano@gmail.com';
+const PHONES = { ios: 'iPhone', android: 'Android' };
+
+/* The mail for a phone's first ping. It says only what the ping said: no address, no name, nothing of a file. */
+export function newPhoneMail(row, total) {
+  const kind = PHONES[row.app];
+  const where = row.country || 'country unknown';
+  return {
+    subject: `[Audioctor] New ${kind}: ${where}`,
+    text: [
+      `A new ${kind} opened Audioctor for the first time.`,
+      '',
+      `Country: ${where}`,
+      `Version: ${row.version || '?'}`,
+      `System: ${row.os || '?'}`,
+      `Language: ${row.lang || '?'}`,
+      `Plan: ${row.plan || '?'}`,
+      '',
+      `${kind}s seen so far: ${total}`,
+      '',
+      'Counted when the app first opens, not at the download. A phone whose owner never opened the app, or',
+      'turned usage off, is not here; a test build of ours is. The full count is in the store\'s own reports.',
+      'Dashboard: https://snowstar.company/dashboard.html (Audioctor > App > Usage)',
+    ].join('\n'),
+  };
+}
 
 /** POST /audioctor/usage — an app's counts, for each day it has not sent yet (and today, so far). */
-export async function audioctorUsage(req, env) {
+export async function audioctorUsage(req, env, ctx) {
   const raw = await req.text().catch(() => '');
   if (raw.length > 32768) return json({ error: 'too_big' }, 413);
   let b; try { b = JSON.parse(raw); } catch { return json({ error: 'bad_json' }, 400); }
@@ -68,6 +98,10 @@ export async function audioctorUsage(req, env) {
              openedSec: int(d.openedSec, 1e8), exported: int(d.exported, 1e5), exportedSec: int(d.exportedSec, 1e8), tools };
   }).filter(Boolean);
 
+  // a phone's first ping is told to the owner; whether it is the first is asked before the row is written
+  const fresh = PHONES[app]
+    ? !(await env.DB.prepare('SELECT 1 FROM audioctor_usage_installs WHERE install = ?').bind(install).first().catch(() => 1))
+    : false;
   const first = days.length ? days.map((d) => d.day).sort()[0] : null;
   const stmts = [env.DB.prepare(
     `INSERT INTO audioctor_usage_installs (install, app, first_seen, last_seen, first_day, version, os, arch, plan, lang, country, machine_hash, pings)
@@ -89,6 +123,14 @@ export async function audioctorUsage(req, env) {
   ).bind(install, d.day, app, version, plan, d.sessions, d.minutes, d.opened, d.openedSec, d.exported, d.exportedSec,
          JSON.stringify(d.tools), t));
   await env.DB.batch(stmts);
+  if (fresh) {
+    // after the reply, and never the app's problem: a mail that fails loses the mail, not the counts
+    const tell = (async () => {
+      const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM audioctor_usage_installs WHERE app = ?').bind(app).first().catch(() => null);
+      await sendMail(env, { to: owner(env), ...newPhoneMail({ app, version, os, lang, plan, country }, (n && n.n) || 1) });
+    })().catch(() => {});
+    if (ctx && ctx.waitUntil) ctx.waitUntil(tell); else await tell;
+  }
   return json({ ok: true, days: days.length });
 }
 
