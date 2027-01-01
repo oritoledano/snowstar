@@ -10,6 +10,9 @@
  *   Discount, a link POST /audioctor/coupon     {kind, value, max_uses, note} (audioctor.js), on the first year
  *   the links open apps/audioctor-gift.html: ?g= free, ?c= a discount
  *
+ * Every live line in Given can be sent again (2027-01-01, Ori: "there is no way to see the link she gets, so that I can send
+ * it again"): Message opens the same message, for a plan given by email too; Copy link is there where there is a link.
+ *
  * html(data, view) draws; wire(root, data, view, act) gives the buttons their work.
  */
 (function () {
@@ -21,6 +24,7 @@
   const long = (m, he) => { const l = LONG.find((x) => x[0] === m); return l ? l[he ? 2 : 1] : m + (he ? ' חודשים' : ' months'); };
   const usd = (c) => '$' + (c % 100 ? (c / 100).toFixed(2) : c / 100);
   const worth = (c) => c.kind === 'percent' ? (c.value >= 100 ? 'Free first year' : c.value + '% off') : c.kind === 'usd' ? usd(c.value) + ' off' : '₪' + Math.round(c.value / 100) + ' off';
+  const offUrl = (c) => `${PAGE}?c=${encodeURIComponent(c.code)}`, short = (u) => String(u || '').replace(/^https:\/\//, '');
   const nameOf = (note) => { const m = /\(([^)]*)\)\s*$/.exec(note || ''); return m ? m[1] : ''; };
 
   const fresh = () => ({ kind: 'free', by: 'email', months: 12, off: 50, who: 'one', made: null });
@@ -43,8 +47,20 @@
     .gv-bad{color:#f87171;font-size:.9rem;margin:10px 0 0;min-height:1.2em}
     .gv :is(button,input):focus-visible{outline:2px solid var(--amber,#8fd8ff);outline-offset:2px}
     .gv-msg{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px;padding:16px 18px;border-radius:14px;background:var(--panel-2,rgba(128,128,128,.09));font:inherit;font-size:.95rem;line-height:1.55;color:var(--text)}
-    .gv-row{display:flex;flex-wrap:wrap;gap:8px}
-    @media (max-width:560px){.gv-two button{padding:16px 8px}}
+    .gv-also{display:flex;gap:8px;margin:8px 0 0}
+    .gv-also>*{flex:1;text-align:center;font:600 .92rem/1 var(--font-display,inherit);padding:14px 10px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--text);text-decoration:none;cursor:pointer}
+    .gv-acts{white-space:nowrap;text-align:right}
+    .gv-url{display:block;margin-top:3px;font-size:.8rem;opacity:.6;overflow-wrap:anywhere}
+    @media (max-width:640px){
+      .gv-two button{padding:16px 8px}
+      .gv-list thead{display:none}
+      .gv-list,.gv-list tbody{display:block}
+      .gv-list tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:14px 0;border-bottom:1px solid var(--line)}
+      .gv-list td{display:block;border:0;padding:0}
+      .gv-list td:empty{display:none}
+      .gv-list td:first-child,.gv-list .gv-acts{flex:0 0 100%}
+      .gv-list .gv-acts{text-align:left;margin-top:4px}
+    }
   </style>`;
 
   /* the message to send, in both languages */
@@ -70,6 +86,7 @@
         <div class="gv-chips">${chips('lang', [['he', 'עברית'], ['en', 'English']], he ? 'he' : 'en')}</div>
         <pre class="gv-msg" dir="${he ? 'rtl' : 'ltr'}">${esc(words(v.made, he))}</pre>
         <button class="gv-go" type="button" data-copy>Copy the message</button>
+        ${v.made.url ? `<div class="gv-also"><button type="button" data-copy-link="${esc(v.made.url)}">Copy only the link</button><a href="https://wa.me/?text=${encodeURIComponent(words(v.made, he))}" target="_blank" rel="noopener">WhatsApp</a></div>` : ''}
         <button class="gv-alt" type="button" data-again style="margin:14px 0 0">Give another</button>`;
     }
     const two = `<div class="gv-two">${[['free', 'Free'], ['off', 'Discount']].map(([k, t]) => `<button type="button" data-kind="${k}" class="${v.kind === k ? 'on' : ''}" aria-pressed="${v.kind === k}">${t}</button>`).join('')}</div>`;
@@ -100,17 +117,17 @@
       const dev = g.platforms ? [...new Set(String(g.platforms).split(',').map((p) => KIND[p] || 'device'))].join(', ') : '';
       out.push({ at: g.created_at, who: `<b>${esc(g.email)}</b>${c && c.note ? ` <small style="opacity:.6">${esc(c.note)}</small>` : ''}`, what: 'Free',
         state: on ? pill(dev ? 'using it' : 'given', true) + (dev ? ` <small style="opacity:.6">${esc(dev)}</small>` : '') : pill(g.status === 'active' ? 'over' : 'stopped'),
-        until: g.expires_at ? day(g.expires_at) : '', act: on ? `<button class="rv-btn" data-stop="gift" data-id="${g.id}" type="button">Stop</button>` : '' });
+        until: g.expires_at ? day(g.expires_at) : '', act: on ? `<button class="rv-btn" data-again-gift="${g.id}" type="button">Message</button> <button class="rv-btn" data-stop="gift" data-id="${g.id}" type="button">Stop</button>` : '' });
     });
-    (d.codes || []).filter((c) => c.state === 'open').forEach((c) => out.push({ at: c.created_at, who: `<b>${esc(c.note || 'A link')}</b>`, what: 'Free, ' + long(c.months),
+    (d.codes || []).filter((c) => c.state === 'open').forEach((c) => out.push({ at: c.created_at, who: `<b>${esc(c.note || 'A link')}</b><span class="gv-url">${esc(short(c.url))}</span>`, what: 'Free, ' + long(c.months),
       state: pill(c.used ? `${c.used} of ${c.uses} took it` : 'not taken yet'), until: c.expires_at ? day(c.expires_at) : '',
-      act: `<button class="rv-btn" data-again-code="${c.id}" type="button">Message</button> <button class="rv-btn" data-stop="link" data-id="${c.id}" type="button">Stop</button>` }));
+      act: `<button class="rv-btn" data-copy-link="${esc(c.url)}" type="button">Copy link</button> <button class="rv-btn" data-again-code="${c.id}" type="button">Message</button> <button class="rv-btn" data-stop="link" data-id="${c.id}" type="button">Stop</button>` }));
     (d.coupons || []).forEach((c) => {
       const spent = c.max_uses && c.used >= c.max_uses, over = c.expires_at && c.expires_at < now, on = c.active && !spent && !over;
-      out.push({ at: c.created_at, who: `<b>${esc(nameOf(c.note) || c.for_email || (c.max_uses === 1 ? 'One person' : 'Anyone'))}</b> <small style="opacity:.6">${esc(c.code)}</small>`, what: worth(c),
+      out.push({ at: c.created_at, who: `<b>${esc(nameOf(c.note) || c.for_email || (c.max_uses === 1 ? 'One person' : 'Anyone'))}</b><span class="gv-url">${esc(on ? short(offUrl(c)) : c.code)}</span>`, what: worth(c),
         state: spent ? pill('used', true) : !c.active ? pill('stopped') : over ? pill('over') : pill(c.used ? `used ${c.used}${c.max_uses ? ' of ' + c.max_uses : ' times'}` : 'not used yet'),
         until: c.expires_at ? day(c.expires_at) : '',
-        act: on ? `<button class="rv-btn" data-again-off="${c.id}" type="button">Message</button> <button class="rv-btn" data-stop="off" data-id="${c.id}" type="button">Stop</button>` : '' });
+        act: on ? `<button class="rv-btn" data-copy-link="${esc(offUrl(c))}" type="button">Copy link</button> <button class="rv-btn" data-again-off="${c.id}" type="button">Message</button> <button class="rv-btn" data-stop="off" data-id="${c.id}" type="button">Stop</button>` : '' });
     });
     return out.sort((a, b) => (b.at || 0) - (a.at || 0));
   }
@@ -119,8 +136,8 @@
     const rows = lines(d);
     return `<div>${CSS}<div class="db-panel"><div class="gv">${form(v)}</div></div>
       <div class="db-panel" style="margin-top:14px"><h2>Given <span class="pill">${rows.length}</span></h2>
-      ${rows.length ? `<table><thead><tr><th>Who</th><th>What</th><th>State</th><th>Until</th><th></th></tr></thead><tbody>${rows.map((r) =>
-        `<tr><td>${r.who}</td><td>${r.what}</td><td>${r.state}</td><td>${r.until}</td><td style="white-space:nowrap;text-align:right">${r.act}</td></tr>`).join('')}</tbody></table>`
+      ${rows.length ? `<table class="gv-list"><thead><tr><th>Who</th><th>What</th><th>State</th><th>Until</th><th></th></tr></thead><tbody>${rows.map((r) =>
+        `<tr><td>${r.who}</td><td>${r.what}</td><td>${r.state}</td><td>${r.until}</td><td class="gv-acts">${r.act}</td></tr>`).join('')}</tbody></table>`
         : '<p class="db-empty">Nothing given yet.</p>'}</div></div>`;
   }
 
@@ -144,11 +161,17 @@
       try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch (e) { window.prompt('Copy this', t); }
       setTimeout(() => { b.textContent = 'Copy the message'; }, 2000);
     });
+    all('[data-copy-link]', async (b) => {
+      const was = b.textContent;
+      try { await navigator.clipboard.writeText(b.dataset.copyLink); b.textContent = 'Copied'; } catch (e) { window.prompt('Copy this', b.dataset.copyLink); }
+      setTimeout(() => { b.textContent = was; }, 2000);
+    });
     const deal = async (c) => {
       const p = await act.post('/audioctor/coupon/check', { code: c.code }).catch(() => null);
-      return { type: 'off', kind: c.kind === 'percent' ? 'percent' : 'usd', value: c.value, url: `${PAGE}?c=${encodeURIComponent(c.code)}`, now: p && p.ok ? p.usdCents : null, was: p && p.ok ? p.listCents : null };
+      return { type: 'off', kind: c.kind === 'percent' ? 'percent' : 'usd', value: c.value, url: offUrl(c), now: p && p.ok ? p.usdCents : null, was: p && p.ok ? p.listCents : null };
     };
     const show = async (made) => { v.made = made; await act.again(); const p = document.querySelector('.gv'); if (p) p.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    all('[data-again-gift]', (b) => { const g = d.gifts.find((x) => x.id === +b.dataset.againGift); show({ type: 'email', email: g.email, until: g.expires_at }); });
     all('[data-again-code]', (b) => { const c = d.codes.find((x) => x.id === +b.dataset.againCode); show({ type: 'link', months: c.months, url: c.url }); });
     all('[data-again-off]', async (b) => { const c = d.coupons.find((x) => x.id === +b.dataset.againOff); show(await deal(c.kind === 'usd' ? { ...c, value: c.value / 100 } : c)); });
     all('[data-stop]', async (b) => {
