@@ -91,6 +91,7 @@ header.nav nav a{font-size:15px;font-weight:500}
 
 /* the prices */
 .plans{gap:14px}
+@media (max-width:900px){.plans{row-gap:26px}}   /* one under the other: room for the badge */
 .plans~.team{margin:22px 0 0;text-align:center;color:var(--ink-2)}.plans~.team a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .plan{border:0;border-radius:26px;padding:30px 28px 28px;background:var(--card)}
 .plan.hot{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85);background:var(--card-2)}

@@ -142,6 +142,7 @@
     if (!dev) return;
     document.querySelectorAll('[data-for="desktop"]').forEach((g) => { g.hidden = true; });
     document.querySelectorAll('[data-for="mobile"]:not(.os-dl)').forEach((g) => { g.hidden = false; });   // the iPhone's own free words
+    if (dev === 'ios') document.querySelectorAll('[data-for="ios"]').forEach((g) => { g.hidden = false; });   // the App Store's plans: no use on an Android phone
     document.querySelectorAll('.os-dl[data-for="mobile"]').forEach((g) => {
       g.hidden = false;
       const i = g.querySelector('[data-store="ios"]'), a = g.querySelector('[data-store="android"]');
