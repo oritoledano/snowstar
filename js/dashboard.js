@@ -57,7 +57,7 @@
       { key: 'stash',     label: 'Scans',     tabs: ['scans', 'codes'] },
     ] },
     { key: 'audioctor', label: 'Audioctor', pages: [
-      { key: 'ad', label: 'App', tabs: ['subscribers', 'people', 'keys', 'reports', 'orders', 'codes', 'releases'] },
+      { key: 'ad', label: 'App', tabs: ['give', 'subscribers', 'people', 'devices', 'usage', 'tests', 'reports', 'orders', 'releases'] },
       { key: 'flow', label: 'Releases' },
       { key: 'map', label: 'Map 3D' },
     ] },
@@ -112,6 +112,8 @@
     jobs: 'snowstar/jobs', alerts: 'system/alerts', pipeline: 'system/pipeline',
     // parked, but still reachable by hash for the same reason it always was
     clearlist: 'general/people',
+    // one place to give (2026-12-31): codes and give became Give, and keys was always the devices
+    'audioctor/ad/codes': 'audioctor/ad/give', 'audioctor/ad/keys': 'audioctor/ad/devices',
   };
 
   const pageOf = (g, p) => (NAV.find((x) => x.key === g) || { pages: [] })
@@ -169,6 +171,7 @@
   /* Every other tab slug reads fine as its own label; these two would show as
      "stashscans" / "stashcodes", so they get a spoken name. */
   const TAB_LABEL = { stashscans: 'scans', stashcodes: 'codes' };
+  const tabLabel = (t) => (page === 'ad' && t === 'give' ? 'Free & discounts' : t);
 
   /* Money and dates, once. These existed five times each, and the copies were
      NOT identical — some rounded to whole shekels, some showed agora, some said
@@ -216,7 +219,7 @@
           <span>${g.label}</span><b>${pg ? pg.label : ''}</b>
         </div>
         ${pg && pg.tabs ? `<div class="db-subtabs">${pg.tabs.map((t) =>
-          `<button class="db-subtab${t === tab ? ' on' : ''}" data-t="${t}">${t}</button>`).join('')}</div>` : ''}
+          `<button class="db-subtab${t === tab ? ' on' : ''}" data-t="${t}">${tabLabel(t)}</button>`).join('')}</div>` : ''}
         ${inner}
       </div>
     </div>`;
@@ -304,10 +307,12 @@
     'snowstash/stash/codes':       () => paintStashCodes(),
     'audioctor/ad/subscribers':    () => paintAudioctor('subscribers'),
     'audioctor/ad/people':         () => paintAudioctor('people'),
-    'audioctor/ad/keys':           () => paintAudioctor('keys'),
+    'audioctor/ad/usage':          () => paintAudioctorUsage(),
+    'audioctor/ad/tests':          () => paintAudioctorTests(),
+    'audioctor/ad/give':           () => paintAudioctorGive(),
+    'audioctor/ad/devices':        () => paintAudioctor('devices'),
     'audioctor/ad/reports':        () => paintAudioctorReports(),
     'audioctor/ad/orders':         () => paintAudioctor('orders'),
-    'audioctor/ad/codes':          () => paintAudioctor('codes'),
     'audioctor/ad/releases':       () => paintAudioctor('releases'),
     'streamdaw/sdaw/orders':       () => paintStreamdaw('orders'),
     'streamdaw/sdaw/subscriptions': () => paintStreamdaw('subscriptions'),
@@ -4459,6 +4464,12 @@
       ]) : '<p class="db-empty">None yet: the first count comes from 0.1.13.</p>'}</div>`;
   }
 
+  // A signed-in Audioctor device as the dashboard names it: its kind, what it calls itself, the start of its ID
+  const AD_DEVICE = { mac: 'Mac', windows: 'PC', ios: 'iPhone', android: 'Android' };
+  const adDevice = (r) => `<b>${esc(AD_DEVICE[r.platform] || 'device')}</b>`
+    + (r.device_name && !/^(iPhone|iPad)$/.test(r.device_name) ? ` · ${esc(r.device_name)}` : '')
+    + ` <code style="opacity:.55">${esc(String(r.machine_id || '').slice(0, 10))}</code>`;
+
   async function paintAudioctor(tab) {
     const d = await get('/audioctor/admin');
     const c = d.creem || { subs: [], live: {}, test: {} };
@@ -4515,17 +4526,32 @@
             { label: 'Version', get: (r) => esc(r.version || '') },
             { label: 'When', get: (r) => when(r.created_at, { time: true }) },
           ])}</div>`;
-    } else if (tab === 'keys') {
-      body = `<div class="db-panel"><h2>Licence keys</h2>
-        <p class="db-empty" style="padding-top:0">Pending first: somebody has paid and cannot use the app
-          until the key is minted.</p>
-        ${table(d.activations || [], [
-          { label: 'Who', get: (r) => esc(r.owner_name || r.email) },
-          { label: 'Status', get: (r) => `<span class="pill${r.status === 'issued' ? ' good' : ''}">${esc(r.status)}</span>` },
-          { label: 'Machine', get: (r) => `<code>${esc(String(r.machine_id || '').slice(0, 18))}</code>` },
-          { label: 'Asked', get: (r) => when(r.requested_at, { time: true }) },
-          { label: 'Issued', get: (r) => when(r.issued_at) },
-        ])}</div>`;
+    } else if (tab === 'devices') {
+      /* Devices per account (2026-12-08, Ori: the licence goes by the account, as on the iPhone; tell an iPhone from a
+         Mac, a PC and an Android). The kind comes from the app's Sign in (audioctor-connect.js platformOf); a key asked
+         for by machine ID says "device". Waiting first: somebody has paid and that device is not unlocked yet. */
+      const acts = d.activations || [];
+      const waiting = acts.filter((r) => ['pending', 'renewing', 'limit'].includes(r.status));
+      const byAcct = new Map();
+      for (const r of acts) { const k = String(r.email || ''); if (!byAcct.has(k)) byAcct.set(k, []); byAcct.get(k).push(r); }
+      const listed = [...byAcct.values()].flatMap((list) => list.map((r, i) => ({ ...r, first: i === 0 })));
+      const pill = (r) => `<span class="pill${r.status === 'issued' ? ' good' : ''}">${esc(r.status === 'deactivated' ? 'removed' : r.status)}</span>`;
+      body = `${waiting.length ? `<div class="db-panel"><h2>Waiting <span class="pill">${waiting.length}</span></h2>
+          <p class="db-empty" style="padding-top:0">Somebody has paid and this device is not unlocked yet.</p>
+          ${table(waiting, [
+            { label: 'Who', get: (r) => esc(r.owner_name || r.email) },
+            { label: 'Device', get: adDevice },
+            { label: 'Status', get: pill },
+            { label: 'Asked', get: (r) => when(r.requested_at, { time: true }) },
+          ])}</div>` : ''}
+        <div class="db-panel"${waiting.length ? ' style="margin-top:14px"' : ''}><h2>Devices by account <span class="pill">${byAcct.size}</span></h2>
+          ${table(listed, [
+            { label: 'Account', get: (r) => r.first ? `<b>${esc(r.owner_name || r.email)}</b>${r.owner_name ? `<br><span style="opacity:.65">${esc(r.email)}</span>` : ''}` : '' },
+            { label: 'Device', get: adDevice },
+            { label: 'Status', get: pill },
+            { label: 'Last seen', get: (r) => when(r.seen_at || r.issued_at) },
+            { label: 'Since', get: (r) => when(r.issued_at || r.requested_at) },
+          ])}</div>`;
     } else if (tab === 'orders') {
       body = `
         <div class="db-cards">
@@ -4543,32 +4569,6 @@
             { label: 'Status', get: (r) => `<span class="pill${r.status === 'granted' ? ' good' : ''}">${esc(r.status)}</span>` },
             { label: 'When', get: (r) => when(r.created_at, { time: true }) },
           ])}</div>`;
-    } else if (tab === 'codes') {
-      // A new code here (2026-11-17, Ori: "let me make codes from the dashboard"): the gift (a free first year for one
-      // person, bound to their email, as Gal's and Dalit's) or a discount; POST /audioctor/coupon (audioctor.js)
-      body = `<div class="db-panel"><h2>New code</h2>
-        <div class="ar-grid">
-          <label class="ar-f"><span>For (name)</span><input id="adc-name" type="text" maxlength="60" placeholder="Dalit Nemirovsky"></label>
-          <label class="ar-f"><span>Only for this email (blank = anyone with the link)</span><input id="adc-email" type="email" maxlength="120" placeholder="their sign-in email"></label>
-          <label class="ar-f"><span>What it gives</span><select id="adc-kind">
-            <option value="gift">A free first year</option><option value="percent">% off the first year</option>
-            <option value="usd">$ off the first year</option></select></label>
-          <label class="ar-f"><span>How much</span><input id="adc-value" type="number" min="1" value="100" disabled></label>
-          <label class="ar-f"><span>Uses (0 = no limit)</span><input id="adc-uses" type="number" min="0" value="1"></label>
-          <div class="ar-f"><span>&nbsp;</span><button class="rv-btn rv-ok" id="adc-make" type="button">Make the code</button></div>
-        </div>
-        <p class="db-empty adc-said" style="padding:10px 0 0"></p></div>
-        <div class="db-panel" style="margin-top:14px"><h2>Discount codes</h2>
-        ${table(d.coupons || [], [
-          { label: 'Code', get: (r) => `<code>${esc(r.code)}</code>` },
-          { label: 'Worth', get: (r) => r.kind === 'percent' ? r.value + '%' : money(r.value, 0) },
-          { label: 'Used', num: true, get: (r) => r.max_uses ? `${r.used}/${r.max_uses}` : String(r.used) },
-          { label: 'Expires', get: (r) => when(r.expires_at) },
-          { label: 'On', get: (r) => r.active ? 'yes' : 'no' },
-          { label: 'For', get: (r) => (r.for_email ? esc(r.for_email) : 'anyone') },
-          { label: 'Link', get: (r) => copyLinkBtn(codeLink('audioctor', r.code)) },
-        ])}
-        </div>`;
     } else {
       body = `<div class="db-panel"><h2>Releases</h2>
         ${table(d.releases || [], [
@@ -4581,30 +4581,89 @@
     }
 
     paint(`<div>${warn}${body}</div>`);
-    if (tab === 'codes') { wireCopy(); wireAdCode(); }
   }
 
-  function wireAdCode() {
-    const $id = (x) => document.getElementById(x);
-    const kind = $id('adc-kind'), value = $id('adc-value'), said = document.querySelector('.adc-said');
-    if (!kind) return;
-    kind.addEventListener('change', () => { value.disabled = kind.value === 'gift'; if (kind.value === 'gift') value.value = 100; });
-    $id('adc-make').addEventListener('click', async () => {
-      const name = $id('adc-name').value.trim(), email = $id('adc-email').value.trim(), k = kind.value;
-      const r = await post('/audioctor/coupon', {
-        kind: k === 'usd' ? 'usd' : 'percent', value: k === 'gift' ? 100 : Number(value.value),
-        code: k === 'gift' ? 'GIFT-' + Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[^A-Z0-9]/g, 'X') : '',
-        max_uses: Number($id('adc-uses').value) || 0, for_email: email,
-        note: (k === 'gift' ? 'A free year: gift' : 'Code') + (name ? ` (${name})` : ''),
-      }).catch(() => null);
-      if (r && r.ok) {
-        const url = codeLink('audioctor', r.code);
-        await paintAudioctor('codes');
-        const s2 = document.querySelector('.adc-said');
-        if (s2) { s2.innerHTML = `Made <code>${esc(r.code)}</code>${name ? ' for ' + esc(name) : ''} · send this link: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a> ${copyLinkBtn(url)}`; wireCopy(); }
-      } else said.textContent = r && r.error === 'bad_email' ? 'That email doesn\u2019t look right.'
-        : r && r.error === 'code_taken' ? 'That code already exists. Try again.' : (r && r.error) || 'Could not make that code.';
-    });
+  /* Usage (2026-12-05, Ori: "who downloaded, who uses it, when, how many files were opened and exported, which tools
+     were used"). Every Audioctor app sends its counts once a day: a random id per copy, the version, plan and country,
+     and per day the files opened and exported, minutes, and which tools touched how many files. Nothing about what is in
+     a file. A Mac from the site is joined to its account where it has a key or signed in; the store copies are not
+     (Apple's privacy answer for them). /api/audioctor/usage/admin (worker audioctor-usage.js). */
+  let usageDays = 30;
+  const APP_NAME = { mac: 'Mac (site)', 'mac-store': 'Mac App Store', win: 'Windows', ios: 'iPhone', android: 'Android' };
+  async function paintAudioctorUsage() {
+    const d = await get('/audioctor/usage/admin?days=' + usageDays);
+    const t = d.totals || { apps: {} };
+    const days = (d.perDay || []).slice().reverse();
+    const mins = (n) => n >= 60 ? `${Math.floor(n / 60)}h ${n % 60}m` : `${n || 0}m`;
+    const appsLine = (o) => Object.entries(o || {}).map(([k, n]) => `${esc(APP_NAME[k] || k)} ${n}`).join(' · ');
+    const pick = [7, 30, 90].map((n) => `<button class="rv-btn${n === usageDays ? ' rv-ok' : ''}" data-udays="${n}" type="button">${n} days</button>`).join(' ');
+    paint(`<div>
+      <div class="db-cards">
+        <div class="db-card"><b class="grad-text">${t.copies || 0}</b><span>Copies that ever reported</span></div>
+        <div class="db-card"><b class="grad-text">${t.active1 || 0}</b><span>Used today</span></div>
+        <div class="db-card"><b class="grad-text">${t.active7 || 0}</b><span>Used this week</span></div>
+        <div class="db-card"><b class="grad-text">${t.active30 || 0}</b><span>Used this month</span></div>
+      </div>
+      <div class="db-cards" style="margin-top:10px">${Object.keys(APP_NAME).map((k) => `<div class="db-card"><b class="grad-text">${((t.apps || {})[k] || {}).copies || 0}</b>
+        <span>${APP_NAME[k]} · ${((t.apps || {})[k] || {}).active7 || 0} this week</span></div>`).join('')}</div>
+      <p class="db-empty" style="padding:10px 0 0">Copies count from the version that sends usage (Mac 0.1.24, and each other app's next build). Older
+        copies are not here: Macs from the site since 0.1.13 are under People › Macs. App Store downloads by day come from Apple's reports.</p>
+      <div style="margin:14px 0 0">${pick}</div>
+      <div class="db-panel" style="margin-top:10px"><h2>Day by day</h2>
+        ${table(days, [
+          { label: 'Day', get: (r) => esc(r.day) },
+          { label: 'Copies used', num: true, bar: true, get: (r) => r.active },
+          { label: 'New', num: true, get: (r) => r.fresh || '' },
+          { label: 'Files in', num: true, get: (r) => r.opened || '' },
+          { label: 'Files out', num: true, get: (r) => r.exported || '' },
+          { label: 'Time', num: true, get: (r) => r.minutes ? mins(r.minutes) : '' },
+          { label: 'Apps', get: (r) => appsLine(r.apps) },
+        ], { barKey: 'active' })}</div>
+      <div class="db-panel" style="margin-top:14px"><h2>Tools <span class="pill">files each was used on</span></h2>
+        ${table(d.tools || [], [
+          { label: 'Tool', get: (r) => `<b>${esc(r.tool)}</b>` },
+          { label: 'Files', num: true, bar: true, get: (r) => r.files },
+          { label: 'Copies', num: true, get: (r) => r.copies },
+          { label: 'Apps', get: (r) => appsLine(r.apps) },
+        ], { barKey: 'files' })}</div>
+      <div class="db-panel" style="margin-top:14px"><h2>Copies <span class="pill">newest use first</span></h2>
+        ${table(d.installs || [], [
+          { label: 'Copy', get: (r) => `<code>${esc(r.install)}</code>` },
+          { label: 'App', get: (r) => esc(APP_NAME[r.app] || r.app) },
+          { label: 'Who', get: (r) => r.account ? esc(r.account) : '' },
+          { label: 'Version', get: (r) => esc(r.version || '') },
+          { label: 'Plan', get: (r) => esc(r.plan || '') },
+          { label: 'Country', get: (r) => esc(r.country || '') },
+          { label: 'Days used', num: true, get: (r) => r.days || '' },
+          { label: 'In', num: true, get: (r) => r.opened || '' },
+          { label: 'Out', num: true, get: (r) => r.exported || '' },
+          { label: 'Time', num: true, get: (r) => r.minutes ? mins(r.minutes) : '' },
+          { label: 'First', get: (r) => when(r.first_seen) },
+          { label: 'Last', get: (r) => when(r.last_seen, { time: true }) },
+        ])}</div></div>`);
+    app.querySelectorAll('[data-udays]').forEach((b) =>
+      b.addEventListener('click', () => { usageDays = +b.dataset.udays; paintAudioctorUsage(); }));
+  }
+
+  /* Tests (2026-12-31, Ori: what happens after the download, and changes tried against each other): a new copy's first
+     steps, and every test with what its numbers allow. /api/audioctor/ab/* (worker audioctor-ab.js); drawn by dashboard-tests.js. */
+  const abView = { days: 30, app: '' };
+  async function paintAudioctorTests() {
+    const d = await get(`/audioctor/ab/admin?days=${abView.days}&app=${abView.app}`);
+    paint(window.SnowstarTests.html(d, abView));
+    window.SnowstarTests.wire(app, d, abView, { again: paintAudioctorTests, post: (b) => post('/audioctor/ab/test', b) });
+  }
+
+  /* Free & discounts (js/dashboard-give.js, 2026-12-31): one place to give somebody a plan or a discount, by email or by a
+     link, with the message to send. It took the place of Give a plan, Gift link and New code. */
+  let giveView = null;
+  async function paintAudioctorGive() {
+    const G = window.SnowstarGive;
+    giveView = giveView || G.fresh();
+    const [g, c, a] = await Promise.all([get('/audioctor/gift'), get('/audioctor/gift/codes').catch(() => ({})), get('/audioctor/admin').catch(() => ({}))]);
+    const d = { gifts: g.gifts || [], codes: c.codes || [], coupons: a.coupons || [] };
+    const draw = () => { paint(G.html(d, giveView)); G.wire(app, d, giveView, { post, again: paintAudioctorGive, redraw: draw }); };
+    draw();
   }
 
   /* Visits — one row per visit, the whole visit in it.

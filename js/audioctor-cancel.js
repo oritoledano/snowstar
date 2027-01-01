@@ -15,7 +15,7 @@
   const yr = $('yr'); if (yr) yr.textContent = new Date().getFullYear();
   const day = (t) => (t ? new Date(t * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
   const ils = (a) => '₪' + (Number(a || 0) / 100).toFixed(2);
-  const show = (id) => ['cxWait', 'cxSub', 'cxAnon', 'cxNone', 'cxDone'].forEach((p) => { const el = $(p); if (el) el.hidden = p !== id; });
+  const show = (id) => ['cxWait', 'cxPlan', 'cxSub', 'cxAnon', 'cxNone', 'cxDone'].forEach((p) => { const el = $(p); if (el) el.hidden = p !== id; });
   const post = (p, b) => fetch('/api' + p, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b || {}) })
     .then((r) => r.json().catch(() => ({})).then((d) => Object.assign({ status: r.status }, d))).catch(() => ({ error: 'network' }));
   const q = new URLSearchParams(location.search);
@@ -39,6 +39,15 @@
     show('cxSub');
   }
 
+  /* A plan at Creem: cancelled on Creem's page, one press from here (2026-12-31; before it this page told a payer "nothing to cancel"). */
+  function paintPlan(p) {
+    const name = `Audioctor ${p.plan === 'year' ? 'Yearly' : 'Monthly'}`, each = p.plan === 'year' ? 'year' : 'month';
+    $('cxPlanSum').innerHTML = `<b>${name}</b>: ${p.cancelAt ? `already cancelled, yours until ${day(p.cancelAt)}` : p.status === 'past_due' ? 'the last payment didn’t go through' : `renews on ${day(p.nextBilledAt || p.periodEnd)}`}.`;
+    $('cxPlanEnd').textContent = p.cancelAt ? 'Nothing more will be charged.' : `The button opens Creem, which takes the payments. Cancel there: nothing more is charged, and Audioctor stays yours to the end of the ${each} you paid for.`;
+    $('cxPlanGo').parentElement.hidden = !!p.cancelAt;
+    show('cxPlan');
+  }
+
   async function look() {
     if (token) {
       const d = await post('/audioctor/subscription/by-token', { token });
@@ -55,7 +64,9 @@
       const d = r.ok ? await r.json() : null;
       const s = d && d.subscription;
       if (s && (s.status === 'active' || s.status === 'past_due' || (s.status === 'cancelled' && s.cancelWhen !== 'now'))) return paintSub(s, null);
-      $('cxNoneText').textContent = `There is no running Audioctor Monthly under ${A.user.email || 'this account'}.`;
+      const plans = ((d && d.plans) || []).filter((p) => p.status !== 'canceled');
+      if (plans.length) return paintPlan(plans.find((p) => !p.cancelAt) || plans[0]);
+      $('cxNoneText').textContent = `There is no running Audioctor plan under ${A.user.email || 'this account'}. A plan bought in the App Store is cancelled in your iPhone’s Settings, under your name, Subscriptions.`;
       show('cxNone');
     } catch (e) { show('cxAnon'); }
   }
@@ -77,11 +88,18 @@
     msg.textContent = d && d.error === 'link_expired' ? 'This link has expired or was used already. Ask for a new one.'
       : 'That didn’t go through. Try again, or write to hello@snowstar.company: we cancel within 3 business days and confirm by email.';
   });
+  $('cxPlanGo').addEventListener('click', async () => {
+    const go = $('cxPlanGo'), msg = $('cxPlanMsg');
+    go.disabled = true; msg.textContent = 'Opening…';
+    const d = await post('/audioctor/portal', {});
+    if (d && d.url) { location.href = d.url; return; }
+    go.disabled = false; msg.textContent = 'It didn’t open. Try again, or write to hello@snowstar.company: we cancel within 3 business days and confirm by email.';
+  });
   $('cxSignin').addEventListener('click', () => {
     const open = window.SnowstarOpenAuth;
     if (!open) return;
     if (window.SnowstarAuthResume) window.SnowstarAuthResume(() => { show('cxWait'); look(); });
-    open('login', 'Sign in to cancel Audioctor Monthly.');
+    open('login', 'Sign in to cancel Audioctor.');
   });
   $('cxSend').addEventListener('click', async () => {
     const email = ($('cxEmail').value || '').trim(), said = $('cxSent');
@@ -89,7 +107,7 @@
     $('cxSend').disabled = true;
     const d = await post('/audioctor/subscription/cancel-link', { email });
     $('cxSend').disabled = false;
-    said.textContent = d && d.ok ? 'If there is an Audioctor Monthly under that email, a link to cancel it is on its way (it works for 24 hours).'
+    said.textContent = d && d.ok ? 'If there is an Audioctor plan under that email, a link to cancel it is on its way.'
       : d && d.error === 'slow_down' ? 'Too many tries: wait a little, or write to hello@snowstar.company.' : 'That didn’t go through. Try again.';
   });
   const useEmail = $('cxUseEmail');

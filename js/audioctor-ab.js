@@ -186,7 +186,7 @@
   if (mail) mail.addEventListener('click', (ev) => {
     if (navigator.share) {
       ev.preventDefault();
-      navigator.share({ title: 'Audioctor for my Mac', url: 'https://snowstar.company/apps/audioctor.html' }).catch(() => {});
+      navigator.share({ title: 'Audioctor for my Mac', url: mail.dataset.url || 'https://snowstar.company/apps/audioctor.html' }).catch(() => {});
     }
   });
 })();

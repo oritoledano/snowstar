@@ -2077,6 +2077,11 @@ body.ag-open .site,body.ag-open main,body.ag-open .cat-wrap{
   background:color-mix(in srgb,var(--amber,#ffc24b) 12%,transparent);
   border:1px solid color-mix(in srgb,var(--amber,#ffc24b) 30%,transparent)}
 .lic-offer b{color:var(--text,#eef3fb)}
+/* from the Audioctor app: its discount, under the track's name on every screen */
+.lic-app{display:inline-block;margin-top:7px;padding:3px 10px;border-radius:99px;font-size:.74rem;font-weight:700;
+  color:var(--text,#eef3fb);background:color-mix(in srgb,var(--amber,#ffc24b) 16%,transparent);
+  border:1px solid color-mix(in srgb,var(--amber,#ffc24b) 36%,transparent)}
+.lic-app[hidden]{display:none}
 
 /* ── currency switcher ───────────────────────────────────────────────────────
    One bubble, not a row of three: it takes the .theme-btn class itself so the

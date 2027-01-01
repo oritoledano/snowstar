@@ -270,9 +270,9 @@
       <p class="ac-note" style="margin:0 0 10px">Creem is our reseller: it takes the payments and emails your invoices.</p>
       <div class="ac-acts" style="justify-content:flex-start"><button class="mbtn mbtn-ghost" id="adPortal">Manage or cancel</button></div>
       <p class="ac-note" id="adPortalSaid" style="margin-top:8px"></p></div>` : ''}
-      <p class="ac-note">Your plan is kept with this account. Each Mac gets its own key: request one for a new Mac on the unlock page.</p>
+      <p class="ac-note">Your plan is kept with this account. On a Mac, a PC or an iPhone, open Audioctor and press Sign in with this email: it unlocks by itself, on up to 2 devices.</p>
       <div class="ac-acts" style="justify-content:flex-start">
-        <a class="mbtn mbtn-solid" href="/apps/audioctor-unlock.html">Unlock a Mac</a>
+        <a class="mbtn mbtn-solid" href="/apps/audioctor-unlock.html">Your devices</a>
         ${a.download ? `<a class="mbtn mbtn-ghost" href="${esc(a.download)}">Download the app</a>` : ''}
       </div></div>`;
   }

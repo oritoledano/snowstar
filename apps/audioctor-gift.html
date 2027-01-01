@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" data-product="audioctor">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For you: Audioctor | Snowstar</title>
+<meta name="description" content="Audioctor, free or for less. Make your free account or sign in, and it is yours.">
+<!-- Opened from a link made in the dashboard (Audioctor › App › give): ?g= a free plan (worker/src/audioctor/audioctor-gift.js),
+     ?c= a discount on the first year (audioctor-creem.js). Never from search, and never from inside the iPhone app
+     (App Review 3.1.1): nothing the app opens links here. -->
+<meta name="robots" content="noindex">
+<link rel="icon" href="/apps/audioctor-favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/apps/audioctor-icon-32.png" sizes="32x32">
+<link rel="icon" type="image/png" href="/apps/audioctor-icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apps/audioctor-apple-touch-icon.png">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/account.css?v=19">
+<link rel="stylesheet" href="audioctor-join.css?v=1">
+</head>
+<body class="aj-page">
+
+<header class="nav">
+  <div class="wrap">
+    <a href="audioctor.html" aria-label="Audioctor"><img class="wordmark" src="audioctor-logo.png?v=2" alt="Audioctor" height="24"></a>
+    <div class="nav-tools solo">
+      <a class="back" href="audioctor.html">About Audioctor</a>
+      <span class="nav-acct" data-account-mount></span>
+    </div>
+  </div>
+</header>
+
+<main data-autotxt>
+<section class="ul-main" id="gift">
+  <div class="wrap">
+    <div class="aj-page-seat" aria-hidden="true"></div>
+    <div class="aj-step">
+    <h1 id="gfTitle">For you.</h1>
+
+    <!-- One panel at a time (js/audioctor-gift.js) -->
+    <div class="panel" id="gfWait"><p>One moment.</p></div>
+
+    <div class="panel" id="gfType" hidden>
+      <p>Type the code you were given.</p>
+      <form class="gf-code" id="gfForm">
+        <input id="gfInput" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+               maxlength="40" placeholder="Your code" aria-label="Your code">
+        <button class="btn ink" type="submit">Go</button>
+      </form>
+      <p class="lmsg" id="gfTypeMsg" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="panel" id="gfBad" hidden>
+      <p id="gfBadText">Check the link you were sent.</p>
+      <div class="cta"><a class="btn ghost" href="audioctor.html">See Audioctor</a></div>
+    </div>
+
+    <div class="panel" id="gfAnon" hidden>
+      <p><b class="gfLen">A year</b> of Audioctor, free. No card.</p>
+      <div class="cta">
+        <button class="btn ink" type="button" id="gfSignup">Create an account</button>
+        <button class="btn ghost" type="button" id="gfSignin">I have one</button>
+      </div>
+    </div>
+
+    <div class="panel" id="gfAsk" hidden>
+      <p><b class="gfLen">A year</b> of Audioctor, free. It goes on <b class="gfEmail"></b>.</p>
+      <div class="cta">
+        <button class="btn ink" type="button" id="gfTake">Take it</button>
+        <button class="btn ghost" type="button" id="gfOther">Use another account</button>
+      </div>
+      <p class="lmsg" id="gfMsg" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="panel" id="gfDeal" hidden>
+      <p class="gf-price"><b id="gfNow"></b> <s id="gfWas"></s></p>
+      <p>Your first year of Audioctor. Then <span id="gfThen"></span> a year. Cancel any time.</p>
+      <div class="cta"><button class="btn ink" type="button" id="gfBuy">Get it</button></div>
+      <p class="lmsg" id="gfBuyMsg" role="status" aria-live="polite"></p>
+      <p class="ul-fine">On iPhone and Mac, with one account. The price includes tax.</p>
+    </div>
+
+    <div class="panel" id="gfDone" hidden>
+      <p id="gfOn">Audioctor is on <b class="gfEmail"></b><span id="gfTill"> until <b id="gfUntil"></b></span>.</p>
+      <p>Open it and press <b>Sign in</b>, with this email.</p>
+      <div class="cta gf-get">
+        <a class="btn ink" href="https://apps.apple.com/app/audioctor/id6833722693" data-store="ios" target="_blank" rel="noopener">Get it for iPhone</a>
+        <a class="btn ghost" href="/api/audioctor/download/free" data-os="mac">Get it for Mac</a>
+        <a class="btn ghost" href="/api/audioctor/download/free?os=win" data-os="win" hidden>Get it for Windows</a>
+      </div>
+      <p class="ul-fine" id="gfFine">It ends by itself: nothing renews and nothing is charged.</p>
+    </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="yr">2026</span> Snowstar · Tel Aviv</span>
+    <nav aria-label="Audioctor">
+      <a href="audioctor.html">Audioctor</a>
+      <a href="audioctor-terms.html">Licence terms</a>
+      <a href="mailto:hello@snowstar.company">hello@snowstar.company</a>
+    </nav>
+    <a href="../index.html">powered by <b>snowstar.company</b></a>
+  </div>
+</footer>
+
+<script src="../js/account.js?v=3"></script>
+<script src="../js/account-ui.js?v=35"></script>
+<script src="../js/site-edit.js?v=30"></script>
+<script src="../js/audioctor-gift.js?v=3"></script>
+<script src="../js/consent.js?v=1"></script>
+</body>
+</html>

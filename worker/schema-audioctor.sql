@@ -38,7 +38,10 @@ CREATE TABLE IF NOT EXISTS audioctor_activations (
   expires_at     INTEGER,                           -- Monthly: the key's end (seconds); NULL: for good
   renew_code     TEXT,                              -- Monthly: what the app sends to fetch the next month's key
   requested_at   INTEGER NOT NULL,
-  issued_at      INTEGER
+  issued_at      INTEGER,
+  platform       TEXT,                              -- mac | windows | ios | android (schema-audioctor-devices.sql)
+  device_name    TEXT,                              -- what it calls itself
+  seen_at        INTEGER                            -- the last sign-in or key refresh
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_adact_ent_machine ON audioctor_activations (entitlement_id, machine_id);
 CREATE INDEX IF NOT EXISTS idx_adact_status  ON audioctor_activations (status, requested_at);

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en" data-product="audioctor">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audioctor for Mac: take any sound apart and cure the voice | by Snowstar</title>
+<meta name="description" content="The desktop lab for post sound. Split a video or a song into parts, cure the voice, use an EQ and a compressor on every part, edit the spectrum and drag stems into your DAW. Free to start.">
+<link rel="icon" href="/apps/audioctor-favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/apps/audioctor-icon-32.png" sizes="32x32">
+<link rel="icon" type="image/png" href="/apps/audioctor-icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apps/audioctor-apple-touch-icon.png">
+<link rel="manifest" href="/apps/audioctor.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<!-- the shared Snowstar account UI (same sign-in lightbox as StreamDAW, Mutra and the homepage) -->
+<link rel="stylesheet" href="../css/account.css?v=19">
+<link rel="stylesheet" href="audioctor.css?v=39">
+<link rel="stylesheet" href="audioctor-spot.css?v=3">
+<link rel="stylesheet" href="audioctor-tech.css?v=1">
+<link rel="stylesheet" href="audioctor-home.css?v=1">
+<link rel="stylesheet" href="audioctor-clean.css?v=3">
+<link rel="stylesheet" href="audioctor-desk.css?v=5">
+<link rel="canonical" href="https://snowstar.company/apps/audioctor-desktop.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Snowstar">
+<meta property="og:url" content="https://snowstar.company/apps/audioctor-desktop.html">
+<meta property="og:title" content="Audioctor for Mac. The whole lab, on your own computer.">
+<meta property="og:description" content="The desktop lab for post sound. Split a video or a song into parts, cure the voice, use an EQ and a compressor on every part, edit the spectrum and drag stems into your DAW. Free to start.">
+<meta property="og:image" content="https://snowstar.company/assets/og-audioctor.jpg?v=3">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/jpeg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Audioctor for Mac. The whole lab, on your own computer.">
+<meta name="twitter:description" content="The desktop lab for post sound. Split a video or a song into parts, cure the voice, use an EQ and a compressor on every part, edit the spectrum and drag stems into your DAW. Free to start.">
+<meta name="twitter:image" content="https://snowstar.company/assets/og-audioctor.jpg?v=3">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Audioctor for Mac", "applicationCategory": "MultimediaApplication", "operatingSystem": "macOS 14 or later (Apple silicon or Intel)", "description": "The desktop lab for post sound. Split a video or a song into parts, cure the voice, use an EQ and a compressor on every part, edit the spectrum and drag stems into your DAW. Free to start.", "offers": {"@type": "Offer", "name": "Audioctor Free", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "Snowstar.Company", "url": "https://snowstar.company"}, "url": "https://snowstar.company/apps/audioctor-desktop.html", "isPartOf": "https://snowstar.company/apps/audioctor.html"}
+</script>
+</head>
+<body>
+
+<!-- Outside the header on purpose: that header carries a backdrop-filter, which makes it the
+     containing block for any fixed child AND its own stacking context — so the burger was
+     painted under the menu it opens and could not be pressed to close it. As a child of body
+     it is fixed to the viewport, above the overlay, exactly where the other pages put it. -->
+<button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="audioctor.html" aria-label="Audioctor"><img src="audioctor-logo.png?v=2" alt="Audioctor" width="130" height="26"></a>
+    <nav aria-label="Page">
+      <a href="#advanced">Tools</a>
+      <a href="#download">Download</a>
+      <a href="audioctor.html">iPhone</a>
+      <a href="audioctor.html#pricing">Pricing</a>
+    </nav>
+    <div class="nav-tools">
+      <span class="nav-acct" data-account-mount></span>
+      <a class="btn lime sm" href="/api/audioctor/download/free" data-free-dl>Download free</a>
+    </div>
+  </div>
+</header>
+
+<main id="top" data-autotxt>
+
+  <!-- Audioctor for Mac and Windows, a page of its own (2026-12-30, Ori: "a separate page for the desktop software, opening with the
+       screenshot, then Advanced Tools and everything there is to tell about it, with its own download links, Mac or PC"). ── -->
+  <!-- ── hero (2026-12-09, Ori: "the desktop app's face as a tall banner, as Apple puts a spotlight on a new product: the
+       screen a gradient with a kind of spot lighting; on scroll it comes apart into pieces in 3D and shows part of our
+       chain, without giving away which tools we work with"; and "the liquids in the cylinders filling as you scroll").
+       2026-12-10 (Ori: "the smoke from the flask, only from the new flask; the cylinders of every part rising and falling;
+       the frame of the Cure key moving; and only when you scroll does it start to come apart"): the window is a film, the
+       app's own page playing a song, an 8 s seamless loop shot frame by frame by audioctor/app/art/site-layers.js
+       (media/audioctor/lab/window.mp4, its first frame window.jpg) with layers.json (where every piece of the window is).
+       js/audioctor-spot.js draws each 3D piece out of that one film (a canvas a piece), so they keep playing as they
+       come apart; the smoke (.spot-brew) rises from the flask's mouth over the window. apps/audioctor-spot.css lays the
+       scene out. With no script it is the film and the five steps under it as a list; with reduced motion, its first frame.
+       The chain says what each stage does and never what does it (Ori: no models, no tools named).
+       The copy block is the old hero's, unchanged: Ori's stored rows (audioctor.h1, its lead, the kicker's auto row) still
+       win. The first section has no div>p on purpose: rows.removed holds #top>section:nth-of-type(1)>div>p.
+       contracts/registry.json derived "audioctor-desktop-shots" says when the app's UI has moved on from these pictures:
+       re-run site-layers.js, then node contracts/check.mjs --stamp audioctor-desktop-shots. ── -->
+  <section class="hero hero-spot" id="lab" aria-labelledby="heroTitle">
+    <div class="spot-pin">
+      <div class="spot-light" aria-hidden="true"><i class="beam"></i><i class="haze"></i><i class="pool"></i></div>
+      <div class="wrap spot-copy">
+        <div class="duo-copy">
+          <h1 id="heroTitle" data-txt="audioctor.d3.h1">The full lab,<br>on your desktop.</h1>
+          <p class="lead" data-txt="audioctor.d3.lead">Take any sound apart. Fix every part.</p>
+          <div class="cta">
+            <div class="os-dl" data-for="desktop">
+              <a class="btn lime" href="/api/audioctor/download/free" data-free-dl data-os="mac"><svg class="os-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Download for Mac</a>
+              <a class="btn ghost" href="/api/audioctor/download/free?os=win" data-free-dl data-os="win" hidden><svg class="os-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg>Download for Windows</a>
+            </div>
+            <a class="btn lime ab-phone" id="abMail" data-send data-txt="audioctor.d3.phone" href="mailto:?subject=Audioctor%20for%20my%20Mac&amp;body=https%3A%2F%2Fsnowstar.company%2Fapps%2Faudioctor-desktop.html">Send it to my computer</a>
+          </div>
+        </div>
+      </div>
+      <figure class="spot-win" id="spotWin" aria-label="Audioctor's own window: a song taken apart, every part in its own cylinder, the master in the flask">
+        <div class="spot-k" id="spotK">
+          <div class="spot-chassis">
+            <div class="bar" aria-hidden="true"><i></i><i></i><i></i><b>Audioctor</b></div>
+            <div class="spot-img" id="spotImg">
+              <video class="spot-base" src="../media/audioctor/lab/window.mp4?v=3" poster="../media/audioctor/lab/window.jpg?v=3" width="1280" height="720" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
+              <div class="spot-brew" aria-hidden="true">
+                <i class="puff p0" style="--dx:-46px;--r:-4deg;--d:7.0s;animation-delay:-0.00s"></i>
+                <i class="puff p1" style="--dx:-60px;--r:-1deg;--d:5.6s;animation-delay:-0.85s"></i>
+                <i class="puff p2" style="--dx:14px;--r:13deg;--d:6.6s;animation-delay:-1.70s"></i>
+                <i class="puff p3" style="--dx:44px;--r:-9deg;--d:6.9s;animation-delay:-2.55s"></i>
+                <i class="puff p0" style="--dx:2px;--r:4deg;--d:6.4s;animation-delay:-3.40s"></i>
+                <i class="puff p1" style="--dx:38px;--r:22deg;--d:6.4s;animation-delay:-4.25s"></i>
+                <i class="puff p2" style="--dx:12px;--r:-22deg;--d:6.9s;animation-delay:-5.10s"></i>
+                <i class="puff p3" style="--dx:-10px;--r:25deg;--d:7.1s;animation-delay:-5.95s"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </figure>
+      <div class="spot-chain">
+        <h2 class="sr-only">How it works</h2>
+        <ol class="chain" id="spotChain">
+          <li data-layer="scope"><b class="n">1</b><h3 data-txt="audioctor.chain.1.t">Listen</h3><span data-txt="audioctor.d3.chain.1">Hears every voice, every instrument and the room.</span></li>
+          <li data-layer="bench"><b class="n">2</b><h3 data-txt="audioctor.chain.2.t">Separate</h3><span data-txt="audioctor.d3.chain.2">Gives every sound a tube of its own.</span></li>
+          <li data-layer="cure"><b class="n">3</b><h3 data-txt="audioctor.chain.3.t">Cure</h3><span data-txt="audioctor.d3.chain.3">Takes the noise and the room off the voice.</span></li>
+          <li data-layer="strips"><b class="n">4</b><h3 data-txt="audioctor.chain.4.t">Balance</h3><span data-txt="audioctor.d3.chain.4">Sets the level, EQ and compression of every part.</span></li>
+          <li data-layer="export"><b class="n">5</b><h3 data-txt="audioctor.chain.5.t">Export</h3><span data-txt="audioctor.d3.chain.5">Returns your video with its new sound.</span></li>
+        </ol>
+        <small class="chain-foot" data-txt="audioctor.d3.chain.foot">All of it on your own computer.</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── pull a part out of the song (2026-12-31, Ori: the new look on the site, "best as animation: accessible, to the point, focused, new,
+       impressive"). The app's own liquid wave, live (js/audioctor-pour.js, its source outside the site), and a real fader for every part.
+       The song: KAYMA, Learn to Say No, the founder's own, eight bars, split by the app's engine; the five files add up to the song.
+       No script: the still picture. The controls are app UI, not copy: only the headline, the line and the credit are editable. ── -->
+  <section id="pull" class="pull" aria-labelledby="pullTitle">
+    <div class="wrap">
+      <div class="sec-head center"><h2 id="pullTitle" data-txt="audioctor.d4.pull.h2">Pull the drums out.</h2>
+        <p data-txt="audioctor.d4.pull.sub">Every part of the song has its own fader. Drag one down and it leaves the sound.</p></div>
+    </div>
+    <div class="pour" id="pour"><img src="../media/audioctor/pour/still.webp?v=1" width="1600" height="420" loading="lazy" decoding="async" alt="A song as a wave of liquid, every part of it a colour of its own"><canvas aria-hidden="true"></canvas></div>
+    <div class="wrap pour-desk">
+      <div class="pfs" role="group" aria-label="The parts of the song">
+        <label class="pf" style="--c:#c8f23a"><b>Voice</b><output>100%</output><input type="range" min="0" max="100" step="1" value="100" data-part="voice" aria-label="Voice"></label>
+        <label class="pf" style="--c:#f2bd5a"><b>Drums</b><output>100%</output><input type="range" min="0" max="100" step="1" value="100" data-part="drums" aria-label="Drums"></label>
+        <label class="pf pf-one" style="--c:#9f86f4"><b>Bass</b><output>100%</output><input type="range" min="0" max="100" step="1" value="100" data-part="bass" aria-label="Bass"></label>
+        <label class="pf pf-one" style="--c:#f2a289"><b>Guitars</b><output>100%</output><input type="range" min="0" max="100" step="1" value="100" data-part="guitars" aria-label="Guitars"></label>
+        <label class="pf pf-one" style="--c:#f186b8"><b>The rest</b><output>100%</output><input type="range" min="0" max="100" step="1" value="100" data-part="other" aria-label="The rest"></label>
+        <label class="pf pf-all" style="--c:linear-gradient(90deg,#9f86f4,#f186b8 52%,#f2a289)"><b>Music</b><output>100%</output><input type="range" min="0" max="100" step="1" value="100" data-part="music" aria-label="Music"></label>
+      </div>
+      <div class="cta pour-keys">
+        <button class="btn lime" type="button" id="pourPlay" data-s="off" data-off="Hear it" data-load="Loading" data-on="Stop the sound" data-fail="The song did not load. Try again."><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M7 4.5v15l13-7.5z"/><path class="s" d="M6 6h12v12H6z"/></svg><span>Hear it</span></button>
+        <button class="btn ghost" type="button" id="pourStill" data-off="Stop the motion" data-on="Move again"><span>Stop the motion</span></button>
+      </div>
+      <p class="pour-say" id="pourSay" role="status"></p>
+      <p class="pour-song" data-txt="audioctor.d4.pull.song">KAYMA, Learn to Say No. Split in Audioctor.</p>
+    </div>
+  </section>
+
+  <!-- ── Advanced Tools (2026-11-19, Ori: "under the Bad Blood test"): screenshots of the app's own window, taken in
+       Audioctor 0.1.15 on Roy Rieck's clip by the sea (approved for this page, 2026-11-17), named as the demo names it.
+       2026-12-09 (Ori: "the screenshots are not up to date"; "show the newest features"): EQ, Compressor, Fill a word and
+       Export shot again from today's app (audioctor/app/art/stills.js, 1920 x 900), and two of the newest tools added,
+       Level the voice and Subtitles. Spectrum keeps its 0.1.15 picture: the demo's spectrum is drawn, not heard, and this
+       one is a real voice (the Spectrum film in contracts/specs/2026-11-28-audioctor-page-films.md replaces it).
+       A <ul>, not divs: Ori's removed-rows rule counts a section's divs. ── -->
+  <section id="advanced" class="tools-sec" aria-labelledby="toolsTitle">
+    <div class="wrap">
+      <div class="sec-head center">
+        <!-- the Expert key's own atom, lifted from audioctor/app/ui/index.html (2026-11-28, Ori: "add the atom logo
+             from the expert button in the software above advanced tools"). Copied, not linked: the app is another
+             repo and the site cannot load from it. Its ids are renamed acAtG/acAtP so they cannot collide with
+             anything else on this page, and the orbits keep the app's own SMIL so no script is needed. -->
+        <svg class="ac-atom" viewBox="-20 -20 40 40" aria-hidden="true" focusable="false">
+          <defs><linearGradient id="acAtG" gradientUnits="userSpaceOnUse" x1="-18" y1="-18" x2="18" y2="18"><stop offset="0" stop-color="#bcd84a"/><stop offset=".33" stop-color="#f2bd5a"/><stop offset=".66" stop-color="#f186b8"/><stop offset="1" stop-color="#9f86f4"/>
+            <animateTransform attributeName="gradientTransform" type="rotate" from="0" to="360" dur="14s" repeatCount="indefinite"/></linearGradient>
+            <path id="acAtP" d="M17 0A17 6.4 0 1 1-17 0A17 6.4 0 1 1 17 0"/></defs>
+          <g class="spin">
+            <g><ellipse class="orb" rx="17" ry="6.4"/><circle r="2.5" fill="url(#acAtG)"><animateMotion dur="7s" repeatCount="indefinite"><mpath href="#acAtP"/></animateMotion></circle></g>
+            <g transform="rotate(60)"><ellipse class="orb" rx="17" ry="6.4"/><circle r="2.5" fill="url(#acAtG)"><animateMotion dur="9s" begin="-3s" repeatCount="indefinite"><mpath href="#acAtP"/></animateMotion></circle></g>
+            <g transform="rotate(120)"><ellipse class="orb" rx="17" ry="6.4"/><circle r="2.5" fill="url(#acAtG)"><animateMotion dur="11s" begin="-6s" repeatCount="indefinite"><mpath href="#acAtP"/></animateMotion></circle></g>
+          </g>
+          <circle class="nuc" r="3.8" fill="url(#acAtG)"/>
+        </svg>
+                <h2 id="toolsTitle" data-txt="audioctor.tools.h2">When one switch<br><em>isn't enough.</em></h2></div>
+      <ul class="tl" id="tools">
+        <li class="on">
+          <h3><button type="button" aria-expanded="true"><span data-txt="audioctor.d3.tool.spectrum.t">Spectrum</span></button></h3>
+          <p data-txt="audioctor.d3.tool.spectrum.b">Draw a box round a cough, a click or a siren. Take it out.</p>
+          <video src="../media/audioctor/tools/spectrum.mp4?v=2" poster="../media/audioctor/tools/spectrum.jpg?v=5" width="1920" height="900" muted loop playsinline preload="none" aria-label="Spectrum, moving: a box is drawn round one sound, Remove takes it out, and the playhead passes through the hole"></video>
+        </li>
+        <li>
+          <h3><button type="button" aria-expanded="false"><span data-txt="audioctor.d3.tool.eq.t">EQ</span></button></h3>
+          <p data-txt="audioctor.d3.tool.eq.b">Up to eight points on every part, over its own spectrum.</p>
+          <video src="../media/audioctor/tools/eq.mp4?v=2" poster="../media/audioctor/tools/eq.jpg?v=5" width="1920" height="900" muted loop playsinline preload="none" aria-label="The EQ on the voice, moving: a bell point goes from 1.5 to 4 kHz and up to +6 dB, then the low cut rises from 40 to 120 Hz, over the voice's spectrum"></video>
+        </li>
+        <li>
+          <h3><button type="button" aria-expanded="false"><span data-txt="audioctor.d3.tool.comp.t">Compressor</span></button></h3>
+          <p data-txt="audioctor.d3.tool.comp.b">One on every part. Set it, or start from Voice, Punch or Level.</p>
+          <video src="../media/audioctor/tools/comp.mp4?v=2" poster="../media/audioctor/tools/comp.jpg?v=5" width="1920" height="900" muted loop playsinline preload="none" aria-label="The compressor on the voice, moving: the threshold falls from −18 to −32 dB and the ratio rises from 2:1 to 6:1 while the meter shows how much it takes down"></video>
+        </li>
+        <li>
+          <h3><button type="button" aria-expanded="false"><span data-txt="audioctor.d3.tool.fill.t">Fill a word</span></button></h3>
+          <p data-txt="audioctor.d3.tool.fill.b">Type the lost word. Audioctor finds the same voice saying it.</p>
+          <video src="../media/audioctor/tools/fill.mp4?v=2" poster="../media/audioctor/tools/fill.jpg?v=5" width="1920" height="900" muted loop playsinline preload="none" aria-label="Fill a lost word, moving: the gap is marked, the word typed, Find it shows where this voice says it, and the word goes into the gap"></video>
+        </li>
+        <li>
+          <h3><button type="button" aria-expanded="false"><span data-txt="audioctor.d3.tool.level.t">Level the voice</span></button></h3>
+          <p data-txt="audioctor.d3.tool.level.b">One slider evens out the loud and the quiet.</p>
+          <video src="../media/audioctor/tools/level.mp4?v=2" poster="../media/audioctor/tools/level.jpg?v=5" width="1920" height="900" muted loop playsinline preload="none" aria-label="Level the voice, moving: Even out goes from 0 to 70 %, the loud waves come down and the quiet ones up, then the breaths go 12 dB down"></video>
+        </li>
+        <li>
+          <h3><button type="button" aria-expanded="false"><span data-txt="audioctor.d3.tool.region.t">Waveform</span></button></h3>
+          <p data-txt="audioctor.d3.tool.region.b">Mark a stretch. Loop it, bypass it or export it alone.</p>
+          <video src="../media/audioctor/tools/region.mp4?v=2" poster="../media/audioctor/tools/region.jpg?v=5" width="1920" height="900" muted loop playsinline preload="none" aria-label="Export, moving: a stretch of the waveform is marked, Export opens with only that part, YouTube then TikTok picked for loudness"></video>
+        </li>
+        <li>
+          <h3><button type="button" aria-expanded="false"><span data-txt="audioctor.d3.tool.subs.t">Subtitles</span></button></h3>
+          <p data-txt="audioctor.d3.tool.subs.b">Hebrew, word by word. Burn them in or save an .srt.</p>
+          <video src="../media/audioctor/tools/subs.mp4?v=2" poster="../media/audioctor/tools/subs.jpg?v=5" width="1920" height="900" muted loop playsinline preload="none" aria-label="Subtitles, moving: the lines come in one by one, their colour and size change, and they sit in their own row under the waveform"></video>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ── under the glass, the technology (2026-12-10, Ori: "a section after Advanced Tools that shows and explains which
+       technology we use: lip reading, a box that follows the lips with a serial number, and beside it what we do").
+       The lips stage is Matan Hakimi's clip (already on this page) drawn into a canvas by js/audioctor-tech.js, with what
+       the Mac app's lip reading (app/engine/Lips.mm, used by Fill a word) reads in it, frame by frame:
+       media/audioctor/tech/lips.json, written by audioctor/app/art/lips-track.swift + lips-data.mjs. The three cards
+       under it are drawn live by the same script. Names no tool and no model (2026-11, the site never says which). ── -->
+  <section class="tech" id="tech" aria-labelledby="techTitle">
+    <div class="wrap">
+      
+      <div class="tech-stage">
+        <figure class="tech-cam" id="techCam">
+          <canvas aria-hidden="true"></canvas>
+          <video src="../media/audioctor/ab/matan.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+          <figcaption class="sr-only">Matan Hakimi's clip with Audioctor's lip reading drawn over it: a box on the face, the lips' outline, how far the mouth opens, and each opening counted.</figcaption>
+        </figure>
+        <div class="tech-copy">
+          <h2 id="techTitle" data-txt="audioctor.d3.lips.h2">It reads lips.</h2>
+          <p data-txt="audioctor.d3.lips.b">When noise takes a word, the lips show where it was.</p>
+          <ul class="tech-read" aria-label="What the lip reading sees now">
+            <li><b>Face</b><span id="trFace">—</span></li>
+            <li><b>Mouth open</b><span id="trOpen">—</span></li>
+            <li><b>Openings</b><span id="trOpens">00</span></li>
+            <li><b>Syllables heard</b><span id="trSyl">00</span></li>
+          </ul>
+          <small class="tech-note" data-txt="audioctor.d3.lips.note">Clip by Matan Hakimi.</small>
+        </div>
+      </div>
+      <ul class="tech-more">
+        <li><canvas id="tmSep" aria-hidden="true"></canvas>
+          <h3 data-txt="audioctor.tech.sep.t">Every sound apart</h3>
+          <p data-txt="audioctor.d3.tech.sep">Each part gets its own fix.</p></li>
+        <li><canvas id="tmSyl" aria-hidden="true"></canvas>
+          <h3 data-txt="audioctor.tech.syl.t">Syllable by syllable</h3>
+          <p data-txt="audioctor.d3.tech.syl">Voice and lips, counted together.</p></li>
+        <li><canvas id="tmLoud" aria-hidden="true"></canvas>
+          <h3 data-txt="audioctor.tech.loud.t">Loudness, measured</h3>
+          <p data-txt="audioctor.d3.tech.loud">Set to −14 LUFS before it leaves.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ── the rest of what it does (2026-12-30, Ori: "Advanced Tools and everything there is to tell about it"). Every line is in the released
+       Mac and Windows apps (audioctor/app/CHANGELOG.md, 0.1.18 to 0.1.23): keep it so. ── -->
+  <section id="all" aria-labelledby="allTitle">
+    <div class="wrap">
+      <div class="sec-head center"><h2 id="allTitle" data-txt="audioctor.d3.all.h2">Also in the lab.</h2></div>
+      <div class="dk-all">
+        <div><h3 data-txt="audioctor.d3.all.1">Bring it in</h3><ul><li data-txt="audioctor.d3.all.1.1">Videos, podcasts and finished songs</li><li data-txt="audioctor.d3.all.1.2">A whole list at once</li><li data-txt="audioctor.d3.all.1.3">Projects that keep every fader</li></ul></div>
+        <div><h3 data-txt="audioctor.d3.all.2">Work on it</h3><ul><li data-txt="audioctor.d3.all.2.1">Auto EQ and compression</li><li data-txt="audioctor.d3.all.2.2">Copy a word, paste it anywhere</li><li data-txt="audioctor.d3.all.2.3">Undo the cure on one syllable</li><li data-txt="audioctor.d3.all.2.4">Give a voice its room back</li></ul></div>
+        <div><h3 data-txt="audioctor.d3.all.3">Send it out</h3><ul><li data-txt="audioctor.d3.all.3.1">Drag stems into your DAW</li><li data-txt="audioctor.d3.all.3.2">Loudness set for YouTube, TikTok, Meta and X</li><li data-txt="audioctor.d3.all.3.3">Your video, picture untouched</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── the two downloads of this page, a card each (js/audioctor-free.js; on an Intel Mac #dlIntel shows; on a phone the buttons go and .dk-send shows). ── -->
+  <!-- Windows is hidden since 2026-12-31 (Ori: "hide the link for now", until the PC build is finished). To show it again: the "hidden" on every data-os="win" here, WIN_OPEN in js/audioctor-free.js, and the words "and Windows". The file itself still serves whoever has the app. -->
+  <section class="last" id="download" aria-labelledby="getTitle">
+    <div class="wrap">
+      <div class="sec-head center"><h2 id="getTitle" data-txt="audioctor.d3.get.h2">Start free.</h2></div>
+      <div class="dk-two">
+        <div class="dk-os" style="text-align:left"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+          <h3 data-txt="audioctor.desktop.mac.t">Mac</h3>
+          <ul>
+            <li data-txt="audioctor.d3.mac.1">macOS 14 or later</li>
+            <li data-txt="audioctor.d3.mac.2">Apple silicon and Intel</li>
+            <li data-txt="audioctor.d3.mac.3">2.3 GB of sound models, fetched once</li>
+          </ul>
+          <div class="os-dl" data-for="desktop"><a class="btn lime" href="/api/audioctor/download/free" data-free-dl data-os="mac"><svg class="os-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Download for Mac</a></div>
+        </div>
+        <div class="dk-os" id="dkWin" hidden style="text-align:left"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg>
+          <h3 data-txt="audioctor.d3.win">Windows</h3>
+          <ul>
+            <li data-txt="audioctor.d3.win.1">Windows 10 or 11, 64-bit</li>
+            <li data-txt="audioctor.d3.win.2">1.7 GB of sound models, fetched once</li>
+          </ul>
+          <div class="os-dl" data-for="desktop"><a class="btn lime" href="/api/audioctor/download/free?os=win" data-free-dl data-os="win"><svg class="os-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg>Download for Windows</a></div>
+        </div>
+      </div>
+      <div class="os-dl dk-send" data-for="mobile" hidden><a class="btn lime" data-send data-txt="audioctor.d3.phone" href="mailto:?subject=Audioctor%20for%20my%20Mac&amp;body=https%3A%2F%2Fsnowstar.company%2Fapps%2Faudioctor-desktop.html">Send it to my computer</a></div>
+      <p class="dl-intel" id="dlWin" hidden data-txt="audioctor.last.win">Audioctor is on Mac and iPhone for now.</p>
+      <p class="dl-intel" id="dlIntel" hidden data-txt="audioctor.last.intel">This Mac has an Intel processor, and Audioctor runs on it: one file for Intel and Apple silicon, macOS 14 or later. On Intel the splitting runs on the processor, so it takes longer.</p>
+      <p class="dk-more"><span data-txt="audioctor.d4.more">Every tool is free, a minute a day. Any length, $119 a year.</span> <a href="audioctor.html#pricing" data-txt="audioctor.d3.more.go">See the plans</a></p>
+    </div>
+  </section>
+
+  <section id="faq" aria-labelledby="faqTitle">
+    <div class="wrap">
+      <div class="sec-head center"><h2 id="faqTitle" data-txt="audioctor.faq.title">Good To Know</h2></div>
+      <div class="faq">
+        <details><summary>Does my audio leave my computer?</summary><p>No. Everything runs on your computer, even offline.</p></details>
+        <details><summary>How fast is it on a Mac?</summary><p>On an M1 Max, about 15 seconds for a minute of speech, and a minute for a 3-minute song. Intel Macs take longer.</p></details>
+        <details><summary>My DJ software already splits stems. Why this?</summary><p>Audioctor gives you every part as a file, ready to edit, loop and EQ in your DAW.</p></details>
+        <details><summary>Can I split any song?</summary><p>Yes, on your own computer. To release it, you need the rights holder's permission.</p></details>
+        <details><summary>Are the effects and the music library here too?</summary><p>Yes. Both are on iPhone and Mac.</p></details>
+        <details><summary>Is it the same account as on my iPhone?</summary><p>Yes. Sign in with the same Snowstar email.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="ft">
+  <div class="wrap">
+    <nav aria-label="Audioctor"><b>Audioctor</b>
+      <a href="audioctor-changes.html">What's new</a>
+      <a href="audioctor.html">iPhone</a>
+      <a href="mailto:hello@snowstar.company">Get help</a>
+    </nav>
+    <nav aria-label="Compare and guides"><b>Compare</b>
+      <a href="audioctor-adobe-podcast-alternative.html">Adobe Podcast</a>
+      <a href="audioctor-lalal-ai-alternative.html">LALAL.AI</a>
+      <a href="audioctor-hush-alternative.html">Hush</a>
+    </nav>
+    <nav aria-label="Guides"><b>Guides</b>
+      <a href="audioctor-remove-echo-from-video-mac.html">Remove echo</a>
+      <a href="audioctor-remove-background-noise-mac.html">Remove background noise</a>
+    </nav>
+    <nav aria-label="Snowstar"><b>Snowstar</b>
+      <a href="./">All apps</a>
+      <a href="streamdaw.html">StreamDAW</a>
+      <a href="../index.html">snowstar.company</a>
+    </nav>
+    <p><span>© <span id="yr">2026</span> Snowstar, Tel Aviv</span> <a href="audioctor-terms.html">Licence</a> <a href="../privacy.html#audioctor">Privacy</a> <a href="../refund.html#apps">Refunds</a></p>
+  </div>
+</footer>
+
+<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true">
+  <nav aria-label="Main">
+    <a href="#advanced"><i>01</i>Tools</a>
+    <a href="#download"><i>02</i>Download</a>
+    <a href="audioctor.html"><i>03</i>iPhone</a>
+    <a href="audioctor.html#pricing"><i>04</i>Pricing</a>
+    <a href="#faq"><i>05</i>Questions</a>
+    <span class="menu-div">Products</span>
+    <a href="../index.html"><img class="menu-word" src="../assets/snowstar-word-trim.png?v=1" alt="Snowstar"></a>
+    <a href="../mutra.html"><img class="menu-word" src="../assets/mutra-word-trim.png?v=1" alt="Mutra"></a>
+    <!-- One door for the software: the apps live inside it, not beside it. A <details> so it
+         opens with no JavaScript; js/site-edit.js fills it from PROPERTIES and opens the one
+         you are standing behind. -->
+    <details class="menu-group" data-group="apps" open>
+      <summary><span class="lbl">Apps</span><span class="caret" aria-hidden="true"></span></summary>
+      <div class="menu-sub">
+        <a href="/apps/streamdaw.html"><img class="menu-word" src="../assets/sdaw-word-trim.png?v=1" alt="StreamDAW"></a>
+        <a href="/apps/audioctor.html"><img class="menu-word" src="../assets/audioctor-word-trim.png?v=1" alt="Audioctor"></a>
+        <a class="menu-all" href="/apps/"><span class="lbl">All apps</span></a>
+      </div>
+    </details>
+    <a href="../snowstash.html">Snowstash</a>
+  </nav>
+</div>
+
+<script>
+// the menu
+(function () {
+  const b = document.getElementById('burger'), m = document.getElementById('menu');
+  const set = (o) => { document.body.classList.toggle('menu-open', o); b.setAttribute('aria-expanded', o); m.setAttribute('aria-hidden', !o); };
+  b.addEventListener('click', () => set(!document.body.classList.contains('menu-open')));
+  m.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => set(false)));
+  document.getElementById('yr').textContent = new Date().getFullYear();
+})();
+// the tools: one window, seven names (2026-12-31). The chosen film plays while it is on screen; for reduced motion its poster stays
+(function () {
+  const ul = document.getElementById('tools'), li = [...ul.children], still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let seen = false;
+  const run = () => li.forEach((l) => { const v = l.querySelector('video'); if (l.classList.contains('on') && seen && !still) { v.preload = 'auto'; v.play().catch(() => {}); } else v.pause(); });
+  const pick = (l) => { li.forEach((x) => { const on = x === l; x.classList.toggle('on', on); x.querySelector('button').setAttribute('aria-expanded', on); }); l.querySelector('video').currentTime = 0; run(); };
+  ul.classList.add('js');
+  li.forEach((l) => l.querySelector('button').addEventListener('click', () => pick(l)));
+  new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; run(); }, { threshold: .2 }).observe(ul);
+})();
+// on a phone this page is a link to keep: share it, or mail it to yourself
+document.querySelectorAll('[data-send]').forEach((a) => a.addEventListener('click', (e) => { if (navigator.share) { e.preventDefault(); navigator.share({ title: 'Audioctor for my Mac', url: 'https://snowstar.company/apps/audioctor-desktop.html' }).catch(() => {}); } }));
+</script>
+<!-- After the free download starts (js/audioctor-free.js): what to do when it lands. And before it, on a Mac older than
+     macOS 14 (data-hint-os="old", 2026-12-09): the version, and Download anyway for another Mac. -->
+<div class="dl-hint" id="dlHint" role="status" hidden>
+  <img class="dl-ic" src="audioctor-icon-128.png" width="40" height="40" alt="">
+  <p data-hint-os="mac"><b>Audioctor is downloading.</b> Open it, press Continue, then open Audioctor from Applications. The first launch fetches its sound models (2.3 GB, once).</p>
+  <p data-hint-os="win" hidden><b>Audioctor is downloading.</b> Open it. If Windows says it protected your PC, click More info, then Run anyway. The first launch fetches its sound models (1.7 GB, once).</p>
+  <p data-hint-os="old" hidden><b>This Mac runs macOS <span id="dlOldVer"></span>.</b> Audioctor needs macOS 14 Sonoma or later; Macs from 2018 on can update to it in Software Update. <a href="/api/audioctor/download/free" id="dlAnyway">Download anyway</a>, for another Mac.</p>
+  <p data-hint-os="android" hidden><b>Audioctor is downloading.</b> Open it from your downloads. If Android asks, allow your browser to install unknown apps. The first launch fetches its sound models (1.6 GB, once; Wi-Fi is best).</p>
+  <button type="button" id="dlHintX" aria-label="Close">×</button>
+</div>
+
+<!-- shared Snowstar account: state (account.js) + the sign-in lightbox (account-ui.js) -->
+<script src="../js/money.js?v=4"></script>
+<script src="../js/account.js?v=3"></script>
+<script src="../js/account-ui.js?v=35"></script>
+<script src="../js/site-edit.js?v=30"></script>
+<script src="../js/audioctor-free.js?v=10"></script>
+<script src="../js/audioctor-spot.js?v=5"></script>
+<script src="../js/audioctor-pour.js?v=1"></script>
+<script src="../js/audioctor-tech.js?v=1"></script>
+<script src="../js/consent.js?v=1"></script>
+<!-- visit tracking, after consent.js so snowConsent exists when it reads it -->
+<script src="../js/mutra-track.js?v=5"></script>
+</body>
+</html>

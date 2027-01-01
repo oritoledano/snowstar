@@ -118,6 +118,34 @@
     return firstOffer;
   }
 
+  /* Whoever comes from the Audioctor app gets 10% off every track, every time
+     (Ori, 2026-12-31). The app opens ?license=<slug>&from=audioctor; it is kept
+     for the visit, so the rest of the store has it too, and a sign-in on the way
+     does not lose it. The code is an ordinary one: it is asked for here, so
+     switching it off in the dashboard also takes the promise off this window. */
+  const APP_CODE = 'AUDIOCTOR10';
+  const fromApp = () => {
+    const now = new URLSearchParams(location.search).get('from') === 'audioctor';
+    try {
+      if (now) sessionStorage.setItem('mutraFrom', 'audioctor');
+      return now || sessionStorage.getItem('mutraFrom') === 'audioctor';
+    } catch { return now; }
+  };
+  let appOffer;
+  function loadAppOffer() {
+    if (!fromApp()) return Promise.resolve(null);
+    if (!appOffer) {
+      appOffer = fetch('/api/coupons/check', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ code: APP_CODE, amount: 10000, cls: 'C' }),
+      }).then((x) => x.json())
+        .then((r) => (r && r.ok && r.kind === 'percent' ? { code: r.code, value: r.value } : null))
+        .catch(() => { appOffer = null; return null; });       // asked again at the next screen
+    }
+    return appOffer;
+  }
+  fromApp();
+
   const BIT_NUMBER = '054-449-8389';
 
   const esc = (v) => String(v == null ? '' : v)
@@ -223,6 +251,7 @@
           <div class="lic-kicker">Licence</div>
           <h3 id="licTitle"></h3>
           <div class="lic-artist"></div>
+          <div class="lic-app" hidden></div>
         </div>
       </div>
       <div class="lic-crumbs" hidden></div>
@@ -556,11 +585,17 @@
        ruling, the button becomes a request and a person issues the right paper. */
     /* Filled in for them rather than described. A discount somebody has to
        remember to type is a discount most people do not get. */
-    loadOffer().then((offer) => {
-      if (!offer) return;
+    Promise.all([loadAppOffer(), loadOffer()]).then(([app, offer]) => {
       const box = body().querySelector('.lic-offer');
       const input = body().querySelector('.lic-coupon');
-      if (!box || !input) return;
+      if (!box || !input || current !== t) return;
+      if (app && !(offer && offer.value > app.value)) {
+        box.hidden = false;
+        box.innerHTML = `<b>${app.value}% off, from Audioctor.</b> It is already off the price below.`;
+        if (!input.value) { input.value = app.code; body().querySelector('.lic-cpgo').click(); }
+        return;
+      }
+      if (!offer) return;
       box.hidden = false;
       box.innerHTML = `<b>${offer.value}% off your first licence.</b> We have put the code in for you —
         press Apply to see it come off.`;
@@ -764,6 +799,9 @@
     const btn = body().querySelector('.lic-submit') || body().querySelector('.lic-go');
     const was = btn ? btn.innerHTML : '';
     if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
+    // pressed before the code was checked: it still goes along, and the server decides
+    const app = await loadAppOffer();
+    const typed = ((body().querySelector('.lic-coupon') || {}).value || '').trim();
     const bid = buyerId();
     const term = termById(pick.term);
     try {
@@ -785,7 +823,9 @@
           // Sent as typed. The server looks the code up, decides whether it
           // applies and works out the discount itself — the browser is never
           // trusted with what something costs.
-          coupon: couponCode,
+          coupon: couponCode || (app && typed === app.code ? app.code : ''),
+          // a price made by a person: it has to know what was promised
+          note: app && quoteInfo ? `From Audioctor: ${app.value}% off was promised.` : '',
           licensee_name: client,
           use_territory: quoteInfo ? quoteInfo.territory : '',
           use_where: quoteInfo && quoteInfo.where ? quoteInfo.where.join(', ') : '',
@@ -986,6 +1026,12 @@
     el.querySelector('.lic-cover').src = track.cover || '';
     el.querySelector('#licTitle').textContent = track.title;
     el.querySelector('.lic-artist').textContent = track.artist || '';
+    loadAppOffer().then((app) => {
+      const line = el.querySelector('.lic-app');
+      if (!app || !line || current !== track) return;
+      line.hidden = false;
+      line.textContent = `${app.value}% off, from Audioctor`;
+    });
     render();
     el.hidden = false;
     document.body.style.overflow = 'hidden';

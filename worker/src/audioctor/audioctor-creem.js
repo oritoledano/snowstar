@@ -1,5 +1,5 @@
 /**
- * Audioctor through Creem, the merchant of record (since 2026-11-11): $7 a month or $60 a year,
+ * Audioctor through Creem, the merchant of record (since 2026-11-11): the prices are audioctor.js's PLANS,
  * renewed by Creem, cancelled any time; the Free plan lives in the app. creem.js holds what StreamDAW shares (the API,
  * the store's settings, the one webhook). The Worker still makes every key.
  *
@@ -19,7 +19,7 @@
  *      subscription.* keeps the row's status for the app and the account. A full refund ends it, at Creem too.
  *   3. POST /audioctor/portal: Creem's customer portal for the signed-in buyer (cancel, card, invoices).
  *   4. Reconcile: an order whose webhook never came asks Creem for its checkout.
- *   5. The daily cron: a notice two weeks before a year renews.
+ *   5. The daily cron: a notice three weeks before a year renews, with the price this subscriber pays.
  */
 
 import { sendMail } from '../shared/mail.js';
@@ -54,9 +54,10 @@ async function usdAfterCoupon(env, c, cents) {
   return { cents: cents - off, off };
 }
 const couponLabel = (c) => (c.kind === 'percent' ? `${c.value}% off` : c.kind === 'usd' ? `${usd(c.value)} off` : `₪${(c.value / 100).toFixed(0)} off`);
-const NOTICE_DAYS = 14;                        // a year's renewal is announced this long before
+const NOTICE_DAYS = 21;                        // a year's renewal is announced this long before (California: 15 to 45 days)
 const APP = 'audioctor';
 const SUCCESS_URL = `${SD.SITE}/apps/audioctor.html?paid=1#pricing`;
+const OFFER_URL = `${SD.SITE}/apps/audioctor-gift.html?paid=1`;      // a discount link (audioctor-gift.html?c=): back to its page
 
 /** Is Audioctor sold through Creem (switched on, with a key)? Its products may still be missing: see ready(). */
 export const on = (env) => String(env.AUDIOCTOR_BILLING || '') === 'creem' && C.hasKey(env);
@@ -80,6 +81,7 @@ export async function setup(env) {
         tax_mode: 'inclusive', tax_category: 'saas', default_success_url: SUCCESS_URL });
       if (!d || !d.id) throw new Error('Creem made no product');
       await C.putConf(env, productKey(plan), d.id); made.push(d.id);
+      await C.putConf(env, priceKey(plan), JSON.stringify([{ cents: p.usdCents, since: 0 }]));   // made at today's price: syncPrices() has nothing to do
     }
     await C.ensureWebhook(env);
     return { made };
@@ -87,13 +89,37 @@ export async function setup(env) {
   return r;
 }
 
-/** Sold now: switched on, both products made, the webhook signed. Makes what is missing on the way. */
+/* The price on the page is the price at the checkout (2026-12-31). A new number in PLANS is written to the SAME Creem product, which keeps
+   running subscriptions on the price they began at (docs.creem.io, update-product). A new product instead would leave them on an id that
+   planOfProduct() does not know, and their keys would stop. Each change is kept with its day, [{cents, since}], for priceOf(). */
+const priceKey = (plan) => `prices:${APP}:${plan}`;
+const pricesOf = (cf, plan) => { try { const a = JSON.parse(cf[priceKey(plan)] || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+const priced = (cf) => Object.entries(SD.PLANS).every(([plan, p]) => { const last = pricesOf(cf, plan).pop(); return !!last && last.cents === p.usdCents; });
+export async function syncPrices(env) {
+  return C.withLock(env, `${APP}:prices`, async () => {
+    const cf = await C.conf(env), done = [];
+    for (const [plan, p] of Object.entries(SD.PLANS)) {
+      const a = pricesOf(cf, plan), last = a[a.length - 1];
+      if (last && last.cents === p.usdCents) continue;
+      const d = await C.api(env, 'PATCH', `/v1/products/${encodeURIComponent(cf[productKey(plan)])}`, { price: p.usdCents });
+      if (!d || Number(d.price) !== p.usdCents) throw new Error(`Creem did not take the ${plan} price`);
+      if (!a.length) a.push({ cents: p.was, since: 0 });
+      a.push({ cents: p.usdCents, since: now() });
+      await C.putConf(env, priceKey(plan), JSON.stringify(a)); done.push(plan);
+    }
+    return { done };
+  });
+}
+/** What a subscriber of `plan` who began at `since` pays each period. */
+export const priceOf = (cf, plan, since) => (pricesOf(cf, plan).filter((x) => x.since <= Number(since || 0)).pop() || { cents: SD.PLANS[plan].usdCents }).cents;
+
+/** Sold now: switched on, both products made and at today's price, the webhook signed. Makes what is missing on the way. */
 export async function ready(env) {
   if (!on(env)) return false;
-  const has = (cf) => !!cf.webhook_secret && !!cf[productKey('monthly')] && !!cf[productKey('year')];
+  const made = (cf) => !!cf.webhook_secret && !!cf[productKey('monthly')] && !!cf[productKey('year')], has = (cf) => made(cf) && priced(cf);
   if (has(await C.conf(env))) return true;
-  try { await setup(env); } catch (e) {
-    await sendMail(env, { to: owner(env), subject: 'Audioctor (Creem): setting up the products failed',
+  try { if (!made(await C.conf(env))) await setup(env); await syncPrices(env); } catch (e) {
+    await sendMail(env, { to: owner(env), subject: 'Audioctor (Creem): setting up the products or their prices failed',
       text: `${String(e && e.message || e).slice(0, 400)}\nIt is tried again on the next visit to the sale page.` }).catch(() => {});
     return false;
   }
@@ -108,7 +134,7 @@ export async function couponCheck(env, code) {
   const problem = couponProblem(c, (await SD.shekelsFor(env, year)).amount);
   if (problem) return json({ ok: false, reason: problem });
   const { cents, off } = await usdAfterCoupon(env, c, year);
-  return json({ ok: true, code: c.code, kind: c.kind, value: c.value, currency: 'USD', off, amount: cents, usdCents: cents,
+  return json({ ok: true, code: c.code, kind: c.kind, value: c.value, currency: 'USD', off, amount: cents, usdCents: cents, listCents: year,
                 free: cents <= 0, forOne: !!c.for_email,
                 label: `${couponLabel(c)} the first year${c.for_email ? ', for the account it was made for' : ''}` });
 }
@@ -157,7 +183,7 @@ export async function checkout(env, user, body) {
     ch = await C.api(env, 'POST', '/v1/checkouts', {
       // bought on the app's sign-in page (audioctor-connect.js): back there, where the app is waiting for its key
       product_id: cf[productKey(plan)], request_id: ref, units: 1,
-      success_url: /^[A-Za-z0-9_-]{16,64}$/.test(String(body.connect || '')) ? `${SD.SITE}/apps/audioctor-connect.html?c=${body.connect}&paid=1` : SUCCESS_URL,
+      success_url: /^[A-Za-z0-9_-]{16,64}$/.test(String(body.connect || '')) ? `${SD.SITE}/apps/audioctor-connect.html?c=${body.connect}&paid=1` : body.offer === true ? OFFER_URL : SUCCESS_URL,
       customer: { email }, ...(discount ? { discount_code: discount } : {}),
       metadata: { app: APP, ref, plan, user_id: user.id || '', machine: machine || '' },
     });
@@ -329,6 +355,15 @@ export async function portal(req, env) {
   } catch { return json({ error: 'creem', reason: 'Could not open the subscription page. Please try again.' }, 502); }
 }
 
+/** Creem's page for the plan under this email, or null: the cancel page mails it to that address and to no other (audioctor-subs.js). */
+export async function cancelPageFor(env, email) {
+  if (!on(env)) return null;
+  const s = (await subsOf(env, email, null)).find((x) => x.customer_id && lc(x.email) === lc(email) && running(x));
+  if (!s) return null;
+  const d = await C.api(env, 'POST', '/v1/customers/billing', { customer_id: s.customer_id });
+  return d && /^https:\/\//.test(String(d.customer_portal_link || '')) ? { url: d.customer_portal_link, plan: s.plan } : null;
+}
+
 /** The account's subscriptions, for /audioctor/mine. */
 export async function subsFor(env, email, userId) {
   return (await subsOf(env, email, userId)).map((s) => ({ plan: s.plan, status: s.status, periodEnd: s.period_end,
@@ -346,7 +381,7 @@ export async function reconcile(env, order) {
 }
 
 // ── 5. the daily cron ───────────────────────────────────────────────────────
-/** A yearly subscriber hears two weeks before Creem charges again. One day's window, so each year's notice goes once. */
+/** A yearly subscriber hears three weeks before Creem charges again. One day's window, so each year's notice goes once. */
 export async function renewalNotices(env, t = now()) {
   if (!on(env)) return { sent: 0 };
   const from = t + NOTICE_DAYS * 86400;
@@ -355,10 +390,11 @@ export async function renewalNotices(env, t = now()) {
         AND COALESCE(next_billed_at, period_end) >= ? AND COALESCE(next_billed_at, period_end) < ?`
   ).bind(C.tag(env), from, from + 86400).all()).results) || [];
   let sent = 0;
+  const cf = rows.length ? await C.conf(env) : {};
   for (const s of rows) {
-    const day = dayOf(s.next_billed_at || s.period_end), price = usd(SD.PLANS.year.usdCents);
+    const day = dayOf(s.next_billed_at || s.period_end), price = usd(priceOf(cf, 'year', s.created_at));   // theirs, not today's list
     await sendMail(env, { to: s.email, subject: `Your Audioctor year renews on ${day}`,
-      text: `Your Audioctor Yearly renews on ${day}, for ${price}. Nothing to do if you want to keep it: your Mac picks up its new key by itself.\n\n`
+      text: `Your Audioctor Yearly renews on ${day}, for ${price}. Nothing to do if you want to keep it: Audioctor picks up the new year by itself on every device you signed in on.\n\n`
           + `To stop it, cancel in your account before that day: ${SD.ACCOUNT_URL}\nWhat you paid for runs to its end, and Audioctor then stays on the Free plan.\n\n`
           + `${SD.mailLinksText()}\n\n— Snowstar.Company` }).then(() => { sent++; }).catch(() => {});
   }

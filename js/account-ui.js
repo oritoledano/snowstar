@@ -77,10 +77,10 @@
       news: 'Send me news about StreamDAW updates and new Snowstar apps',
     },
     audioctor: {
-      top: ['Download Audioctor for Mac, Windows or Android', 'Your first 3 clips free, up to 6 minutes each',
-            'Then 30-second clips, 3 a day, free', 'Your plan and your keys in one place'],
-      bot: ['Any length, no daily limit', 'On two Macs', 'Cancel any time'],
-      price: 'Plans from <b>$5</b> a month',
+      top: ['Download Audioctor for Mac', 'Every tool, no watermark',
+            'A minute of export a day, free', 'Your plan and your devices in one place'],
+      bot: ['Any length, no daily limit', 'On two devices, Mac or iPhone', 'Cancel any time'],
+      price: '<b>$119</b> a year or <b>$19</b> a month',
       news: 'Send me news about Audioctor updates and new Snowstar apps',
     },
   };
@@ -152,6 +152,12 @@
       </div>
     </div>`;
   document.body.appendChild(modal);
+  if (M.product === 'audioctor') {
+    [['link', 'rel', 'stylesheet', 'href', '/apps/audioctor-join.css?v=1'], ['script', 'defer', '', 'src', '/js/audioctor-join.js?v=1']].forEach(([t, a, b, c, d]) => {
+      if (document.querySelector(t + '[' + c + '*="audioctor-join"]')) return;
+      const e = document.createElement(t); e.setAttribute(a, b); e.setAttribute(c, d); document.head.appendChild(e);
+    });
+  }
 
   const form = modal.querySelector('#authForm');
   const errEl = modal.querySelector('.auth-error');
@@ -187,10 +193,16 @@
     forbidden: 'This account isn\u2019t allowed to do that.',
   };
 
-  const SUB = {
+  /* Audioctor's card is a screen of its own (js/audioctor-join.js, 2026-12-31), with its own words. */
+  const JOIN = M.product === 'audioctor';
+  const SUB = JOIN ? {
+    login: 'Your videos sound better already.',
+    signup: 'Your free account. No card.',
+  } : {
     login: 'One Snowstar account — for Mutra and everything else we make.',
     signup: 'No card. Takes about twenty seconds.',
   };
+  const TITLE = JOIN ? { login: 'Welcome back.', signup: 'Come on in.' } : { login: 'Sign in', signup: 'Start with a free account' };
 
   /** Prefer the page's own toast (the catalog puts one above the player). */
   let toastEl;
@@ -210,7 +222,7 @@
   function setMode(next) {
     mode = next;
     const signup = mode === 'signup';
-    titleEl.textContent = signup ? 'Start with a free account' : 'Sign in';
+    titleEl.textContent = TITLE[mode];
     subEl.textContent = SUB[mode];
     submitEl.textContent = signup ? 'Create account' : 'Sign in';
     nameField.hidden = !signup;
@@ -246,7 +258,9 @@
     if (reason) subEl.textContent = reason;
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
-    setTimeout(() => form.email.focus(), 50);
+    // on a phone Audioctor's screen is seen first and typed in after: a focused field would shrink the ball at once
+    const seen = JOIN && innerWidth <= 860; if (seen) titleEl.tabIndex = -1;
+    setTimeout(() => (seen ? titleEl : form.email).focus(), 50);
   }
 
   function close() {
@@ -261,14 +275,14 @@
 
   /** Confirm in the card itself — that's where the eyes are — then close. */
   function succeed(kind, who) {
-    okTitle.textContent = kind === 'signup' ? 'Account created' : 'Signed in';
-    okSub.textContent = who ? `Welcome, ${who}` : 'You’re all set.';
+    okTitle.textContent = JOIN ? 'You’re in.' : kind === 'signup' ? 'Account created' : 'Signed in';
+    okSub.textContent = JOIN ? (kind === 'signup' ? 'Your account is ready.' : '') : who ? `Welcome, ${who}` : 'You’re all set.';
     bodyEl.hidden = true;
     okEl.hidden = false;
-    toast(kind === 'signup'
+    if (!JOIN) toast(kind === 'signup'
       ? `Account created — welcome${who ? ', ' + who : ''}`
       : `Signed in${who ? ' as ' + who : ''}`);
-    okTimer = setTimeout(close, 1300);
+    okTimer = setTimeout(close, JOIN ? 1700 : 1300);
   }
 
   modal.querySelector('.auth-close').addEventListener('click', close);
@@ -339,7 +353,7 @@
     const p = new URLSearchParams(location.search);
     const mode = p.has('signup') ? 'signup' : (p.has('signin') ? 'login' : null);
     if (!mode) return;
-    const run = () => { if (!M.user) open(mode, 'link'); };
+    const run = () => { if (!M.user) open(mode, '', 'link'); };
     if (M.ready) run();
     else { const off = M.onChange(() => { off(); run(); }); }
   })();

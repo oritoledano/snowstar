@@ -1,0 +1,121 @@
+/* ═══════════ Audioctor for Mac and Windows, clean (2026-12-31) ═══════════
+   After audioctor-clean.css, on apps/audioctor-desktop.html only. One thing here is loud: the window that comes apart as you scroll.
+   Under it, one big window with seven names. The rest is names, not paragraphs. */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tools-sec,.tech,#all{padding:0 0 var(--air);background:none;border:0}
+#lab{scroll-margin-top:0}#advanced{scroll-margin-top:40px}#tech,#all{scroll-margin-top:96px}
+
+/* the window in its light */
+.hero-spot{background:#000}
+.spot-light{-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+.spot-light{background:radial-gradient(70% 55% at 50% -6%,rgba(255,255,255,.12),rgba(255,255,255,.03) 45%,transparent 70%)}
+.spot-copy h1{font-size:clamp(42px,5.7vw,92px);line-height:.96;letter-spacing:-.045em;margin:0 0 18px}
+.spot-copy .lead{font-size:clamp(18px,1.6vw,23px);line-height:1.35;color:var(--ink-2);margin:0 auto}
+.spot-copy .cta{margin-top:26px}
+.chain h3{font:700 clamp(22px,2vw,28px)/1.1 var(--sans);letter-spacing:-.025em}
+.chain li span{font-size:16.5px;line-height:1.4}
+.chain .n{font:650 14px/1 var(--sans)}
+.spot-on .chain li.on .n,.chain .n{background:#fff;color:#000;box-shadow:none}
+.spot-on .chain .n{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line-2)}
+.chain-foot{font:500 15px/1.4 var(--sans);letter-spacing:-.005em;text-transform:none}
+
+/* pull a part out of the song: the wave from edge to edge, a tube of its own colour for every part */
+.pull{padding:clamp(40px,5vw,72px) 0 var(--air)}
+.pull .sec-head{margin-bottom:clamp(8px,1.4vw,22px)}
+.pull .sec-head p{text-wrap:balance}
+.pour{position:relative;height:clamp(240px,min(30vw,42vh),460px);background:#000;overflow:hidden;touch-action:pan-y}
+.pour img,.pour canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pour img{object-fit:cover}
+.pour canvas{opacity:0}.pour.live canvas{opacity:1}.pour.live img{visibility:hidden}
+.pour-desk{margin-top:clamp(14px,1.8vw,28px)}
+.pfs,.pour-keys{display:none}
+.pull.on .pfs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
+.pull.on .pour-keys{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:34px}
+.pf{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:10px 8px}
+.pf b{font:650 17px/1 var(--sans);letter-spacing:-.015em}
+.pf output{font:500 15px/1 var(--sans);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.pf input{--v:1;-webkit-appearance:none;appearance:none;grid-column:1/-1;width:100%;height:46px;margin:0;border-radius:15px;cursor:grab;touch-action:pan-y;
+  --x:calc(min(10px,var(--v)*400px) + (100% - 20px)*var(--v) + max(0px,(var(--v) - .97)*400px));--shine:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.06) 34%,transparent 52%,rgba(0,0,0,.24));
+  background:var(--shine),linear-gradient(90deg,transparent var(--x),#161618 var(--x)),linear-gradient(var(--c),var(--c));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.pf input:active{cursor:grabbing}
+.pf input:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.pf input::-webkit-slider-runnable-track{height:46px;background:none}
+.pf input::-moz-range-track{height:46px;background:none}
+.pf input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:46px;background:linear-gradient(#fff,#fff) center/5px 24px no-repeat;border-radius:0;filter:drop-shadow(0 0 1px rgba(0,0,0,.75))}
+.pf input::-moz-range-thumb{width:20px;height:46px;border:0;border-radius:0;background:linear-gradient(#fff,#fff) center/5px 24px no-repeat;filter:drop-shadow(0 0 1px rgba(0,0,0,.75))}
+.pour-keys svg{width:17px;height:17px;fill:currentColor;margin-right:9px;flex:none}
+.pour-keys .s,.pour-keys [data-s=on] .p{display:none}.pour-keys [data-s=on] .s{display:block}
+.pour-keys [aria-busy=true]{opacity:.7}
+.pour-say{margin:14px 0 0;text-align:center;min-height:0}.pour-say:empty{display:none}
+.pour-song{margin:22px 0 0;text-align:center;font-size:15px;color:var(--muted)}
+.pf-all{display:none}.pf-all input{background:var(--shine),linear-gradient(90deg,transparent var(--x),#161618 var(--x)),var(--c)}
+@media (max-width:700px){.pull.on .pfs{grid-template-columns:1fr;gap:18px}.pf-one{display:none}.pf-all{display:grid}.pour{height:clamp(210px,54vw,300px)}}
+#pourPlay{min-width:196px;justify-content:center}
+@media (max-width:700px){.pull.on .pour-keys{flex-wrap:nowrap;margin-top:24px}.pull.on .pour-keys .btn{flex:1 1 0;min-width:0;justify-content:center;padding:15px 10px;white-space:nowrap}}
+@media (prefers-reduced-motion:reduce){#pourStill{display:none}}
+
+/* seven names, one window */
+.tools-sec{padding-top:clamp(40px,5vw,72px)}
+.tools-sec .sec-head{margin-bottom:clamp(26px,2.6vw,40px)}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:44px}
+.tl h3{margin:0}
+.tl button{all:unset;box-sizing:border-box;cursor:pointer;font:650 clamp(20px,1.75vw,25px)/1.1 var(--sans);letter-spacing:-.02em;color:var(--ink)}
+.tl button:focus-visible{outline:2px solid #fff;outline-offset:4px;border-radius:6px}
+.tl p{margin:0;font-size:17px;line-height:1.4;color:var(--ink-2)}
+.tl video{display:block;width:100%;height:auto;aspect-ratio:32/15;border-radius:20px;background:#0c0c0e;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+@media (min-width:901px){
+  .tl.js{--out:clamp(0px,calc((100vw - 1120px) / 2 - 40px),200px);position:relative;grid-template-columns:minmax(0,270px);gap:0;align-content:center;min-height:clamp(420px,38vw,540px);padding:0}
+  .tl.js button{display:block;width:100%;padding:9px 0;color:var(--muted);transition:color .2s}
+  .tl.js button:hover,.tl.js .on button{color:var(--ink)}
+  .tl.js li p,.tl.js li video{display:none}
+  .tl.js li.on p{display:block;padding:0 0 14px}
+  .tl.js li.on video{display:block;position:absolute;right:calc(-1 * var(--out));top:50%;width:calc(100% - 310px + var(--out));transform:translateY(-50%)}
+}
+@media (max-width:900px){
+  .tl.js{display:flex;flex-wrap:wrap;gap:8px}
+  .tl.js li{display:contents}
+  .tl.js button{font-size:16px;line-height:1;letter-spacing:-.01em;padding:13px 17px;border-radius:999px;background:rgba(255,255,255,.1)}
+  .tl.js .on button{background:#fff;color:#000}
+  .tl.js li p,.tl.js li video{display:none}
+  .tl.js li.on p{display:block;order:2;flex:1 0 100%;margin-top:14px;min-height:48px}
+  .tl.js li.on video{display:block;order:3;flex:1 0 100%;border-radius:14px}
+}
+
+/* the lips */
+.tech-stage{max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,6vw,96px)}
+.tech-cam{border-radius:26px;box-shadow:0 0 0 1px rgba(255,255,255,.12);max-height:680px;width:100%}
+.tech-copy h2{margin:0 0 18px}
+.tech-copy p{font-size:clamp(18px,1.5vw,21px);line-height:1.4;margin:0 0 34px;max-width:420px}
+.tech-read{gap:26px 24px;max-width:460px}
+.tech-read li{padding:0;background:none;box-shadow:none}
+.tech-read b{font:500 15px/1 var(--sans);letter-spacing:-.005em;text-transform:none}
+.tech-read span,.tech-read li:nth-child(n) span{font:720 clamp(34px,3.2vw,48px)/1 var(--sans);font-stretch:112%;letter-spacing:-.04em;color:var(--ink);margin-top:10px}
+.tech-note{margin-top:32px;font-size:13.5px}
+.tech-more{max-width:none;margin-top:clamp(56px,6vw,88px);gap:clamp(20px,2.6vw,36px)}
+.tech-more li{padding:0;background:none;box-shadow:none;border-radius:0}
+.tech-more canvas{border-radius:20px;background:#0c0c0e;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
+.tech-more h3{font:700 clamp(20px,1.75vw,25px)/1.1 var(--sans);letter-spacing:-.02em;margin:20px 0 6px}
+.tech-more p{margin:0;font-size:17px;line-height:1.4;color:var(--ink-2)}
+
+/* the rest, by name */
+.dk-all>div>h3{padding:0;border:0;font:500 17px/1 var(--sans);letter-spacing:-.005em;text-transform:none;color:var(--muted)}
+.dk-all ul{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:14px}
+.dk-all li{font:650 clamp(19px,1.6vw,23px)/1.2 var(--sans);letter-spacing:-.02em;color:var(--ink);text-wrap:balance}
+
+/* two computers */
+.dk-two{max-width:none;gap:14px}
+.dk-os[hidden]{display:none}.dk-two:has(>.dk-os[hidden]){grid-template-columns:minmax(0,1fr);max-width:560px}   /* Windows hidden, 2026-12-31: the Mac's card alone, in the middle */
+.dk-os{border:0;border-radius:26px;background:var(--card);padding:clamp(26px,3vw,40px)}
+.dk-os h3{font:760 clamp(30px,3vw,44px)/1 var(--sans);font-stretch:112%;letter-spacing:-.04em;margin-top:22px}
+.dk-os ul{font-size:17px;margin:16px 0 32px}
+.dk-os .os-dl{margin:auto 0 0;align-self:stretch;width:auto;max-width:none}
+.dk-os .os-dl .btn{flex:1 1 auto;margin:0}
+.dk-os:has(.os-dl[hidden]) ul{margin-bottom:0}
+/* on a phone (js/audioctor-free.js hides the downloads): one button, the page sent to the computer */
+.dk-send{justify-content:center;margin-top:28px}
+.os-dl[hidden]~.ab-phone{display:inline-flex}
+.dk-more{font-size:17px;margin-top:28px}
+.dk-more a{color:var(--ink)}
+@media (max-width:900px){.tech-copy h2{font-size:clamp(34px,9.4vw,46px)}.tech-stage{grid-template-columns:minmax(0,1fr);gap:32px}.tech-cam{max-width:none;max-height:none}.tech-copy p,.tech-read{max-width:none}.tech-more{max-width:none;gap:36px}}
+@media (max-width:700px){.spot-copy h1{font-size:clamp(34px,10vw,60px)}}
