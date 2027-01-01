@@ -7,10 +7,11 @@
 (function () {
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const APP = { ios: 'iPhone', mac: 'Mac (site)', 'mac-store': 'Mac App Store', win: 'Windows', android: 'Android' };
-  const STEP = { first_open: 'Opened the app', tour_done: 'Closed the tour', first_file: 'Opened a first file', first_cure: 'Heard a first cure',
-    first_export: 'Exported a first file', paywall_seen: 'Saw the plans', trial_started: 'Started the free week', plan_started: 'Bought with no free week',
+  const STEP = { first_open: 'Opened the app', tour_done: 'Closed the tour', first_file: 'Opened a first file', first_cure: 'A first cure was ready',
+    first_slide: 'Moved the ball', first_tool: 'Opened a first tool', export_asked: 'Tapped Export', first_export: 'Exported a first file',
+    wall_hit: 'Ran out of the free minute', paywall_seen: 'Saw the plans', buy_tapped: 'Tapped to buy', trial_started: 'Started the free week', plan_started: 'Bought with no free week',
     sign_in: 'Signed in', notify_allowed: 'Allowed notifications' };
-  const CHAIN = ['first_open', 'first_file', 'first_cure', 'first_export', 'paywall_seen', 'trial_started'];
+  const CHAIN = ['first_open', 'first_file', 'first_cure', 'export_asked', 'first_export', 'paywall_seen', 'buy_tapped', 'trial_started'];
   const num = (n) => Number(n || 0).toLocaleString('en-US');
   const pc = (x, dp = 1) => (x == null ? '' : (x * 100).toFixed(dp) + '%');
   const pts = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x * 100).toFixed(1);
@@ -75,7 +76,7 @@
   function test(t) {
     const top = Math.max(0.01, ...t.arms.map((x) => (x.ripe ? x.hi : 0))) * 1.05, early = t.verdict === 'waiting' || t.verdict === 'broken';
     const pill = { draft: '', running: 'good', stopped: '', shipped: 'good' }[t.status], b = (act, label, cls = '') => `<button type="button" class="rv-btn ${cls}" data-ab="${act}" data-key="${esc(t.key)}">${label}</button>`;
-    const others = ['tour_done', 'first_file', 'first_cure', 'first_export', 'paywall_seen', 'trial_started', 'plan_started', 'sign_in'].filter((e) => e !== t.goal && t.arms.some((x) => x.after[e]) && !t.arms.every((x) => x.ripe && x.after[e] && x.after[e].n / x.ripe > 0.995));
+    const others = Object.keys(STEP).filter((e) => e !== 'first_open' && e !== t.goal && t.arms.some((x) => x.after[e]) && !t.arms.every((x) => x.ripe && x.after[e] && x.after[e].n / x.ripe > 0.995));
     const split = t.arms.map((x) => (x.after[t.goal] || { d: {} }).d), kinds = [...new Set(split.flatMap((d) => Object.keys(d)))];
     return `<div class="db-panel ab-panel${early ? ' ab-early' : ''}"><h2>${esc(t.name)} <span class="pill ${pill}">${t.status}</span> <code>${esc(t.key)}</code></h2>
       ${t.why ? `<p class="ab-why">${esc(t.why)}</p>` : ''}

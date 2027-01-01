@@ -26,8 +26,8 @@ const now = () => Math.floor(Date.now() / 1000);
 const DAY = 86400;
 const APPS = ['mac', 'mac-store', 'win', 'ios', 'android'];
 /** The first steps, in the order they are drawn. A new one is added here and in the apps' list. */
-export const EVENTS = ['first_open', 'tour_done', 'first_file', 'first_cure', 'first_export', 'paywall_seen', 'trial_started',
-  'plan_started', 'sign_in', 'notify_allowed'];
+export const EVENTS = ['first_open', 'tour_done', 'first_file', 'first_cure', 'first_slide', 'first_tool', 'export_asked', 'sign_in',
+  'first_export', 'wall_hit', 'paywall_seen', 'buy_tapped', 'trial_started', 'plan_started', 'notify_allowed'];
 const KEY_RE = /^[a-z][a-z0-9-]{1,31}$/, WORD_RE = /^[a-z][a-z0-9-]{0,23}$/, VERSION_RE = /^\d{1,3}(\.\d{1,4}){0,3}$/;
 const SLACK = 60;                      // two sendings of one copy can disagree by the network's delay
 
