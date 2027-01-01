@@ -113,9 +113,56 @@
   const LAYOUT_KEY = 'layout.' + PAGE;
   const FS_STEPS = [70, 80, 90, 100, 110, 125, 150, 175, 200];
   const SP_STEPS = [0, 0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 4];
-  let layout = {};          // data-txt key -> { t, b, c, f }: air, colour, font
+  let layout = {};          // data-txt key -> { t, b, c, f, w, a }
   let layout0 = '';         // what the server last said, for Discard
   const spStep = (n) => (SP_STEPS.includes(+n) ? +n : null);
+
+  /* ── width and align, asked for on 2027-01-02 ───────────────────────────────
+     WIDTH is a percentage of the block's own container, and it is allowed to go
+     past it: over 100 the block grows BOTH ways and stays centred, because the
+     same expression feeds the width and the margin —
+
+         width:         min(N%, 96vw)
+         margin-inline: calc((100% - min(N%, 96vw)) / 2)
+
+     At N under 100 that margin is positive and the block narrows; over 100 it is
+     negative and the block breaks out. One formula, no breakpoint, nothing frozen
+     at the width it was measured at. 96vw rather than 100vw is deliberate: 100vw
+     counts the scrollbar on a desktop and gives every page a sideways scroll.
+
+     100 is NOT stored. It is the page's own width, so it means "no override" and
+     the key is dropped — the same contract as Size's 100% and Air's 0.
+
+     Two parents this cannot work on, both found by measuring the real page rather
+     than by reasoning (2027-01-02, home page at 375):
+
+       · a parent whose width DEPENDS on the child — a flex item, an inline-block,
+         anything shrink-to-fit. The % margin resolves against a parent that the
+         child's own growth is moving, so the box lands somewhere other than the
+         arithmetic says. home.hero.cta-showreel measured 336 where 360 was due.
+       · a parent of zero width (home.services.* sit in one). (0 - 360) / 2 is
+         -180px of margin and the block leaves the screen to the left, where it
+         makes no scrollbar and simply cannot be seen.
+
+     So the step is applied, measured, and rolled back if the block left the
+     viewport or did not land where the formula promised. whyNoWidth() refuses the
+     two cheap cases up front so the control greys out instead of taking a click
+     that does nothing, exactly as Air does on an inline block.
+
+     ALIGN is plain text-align, in the same row. justify is the "distribution"
+     asked for. Both are physical (left/right, not start/end) because that is what
+     the buttons draw, and this site carries Hebrew as well as English. */
+  const W_STEPS = [60, 70, 80, 90, 100, 115, 130, 150, 175, 'full'];
+  const ALIGNS = ['left', 'center', 'right', 'justify'];
+  /** 100 and anything off the list mean no override. 'full' is the screen. */
+  const wStep = (v) => {
+    if (v === 'full') return 'full';
+    const n = +v;
+    return W_STEPS.includes(n) && n !== 100 ? n : null;
+  };
+  const aStep = (v) => (ALIGNS.includes(String(v)) ? String(v) : null);
+  /** The one expression that both the width and the margin are built from. */
+  const wCss = (w) => (w === 'full' ? '96vw' : 'min(' + w + '%,96vw)');
 
   /* ── colour and font, asked for on 2026-11-17 ───────────────────────────────
      Both live in the same layout row as the air, and NOT in the block's saved
@@ -245,6 +292,16 @@
       if (c) d.push('color:' + c + '!important');
       const f = fontOf(v.f);
       if (f) { d.push('font-family:' + f.stack + '!important'); ensureFont(f.id); }
+      const w = wStep(v.w);
+      if (w) {
+        const W = wCss(w);
+        /* max-width has to go too: a container with its own max-width would cap
+           the breakout and the margin would then centre a box that never grew. */
+        d.push('width:' + W + '!important', 'max-width:none!important',
+               'margin-inline:calc((100% - ' + W + ')/2)!important');
+      }
+      const a = aStep(v.a);
+      if (a) d.push('text-align:' + a + '!important');
       if (d.length) out.push('[data-txt="' + key + '"][data-txt]{' + d.join(';') + '}');
     }
     if (!lookSheet) {
@@ -266,6 +323,20 @@
      to click with no effect. inline-block and inline-flex do honour padding, so only exactly
      `inline` is refused. */
   const canAir = (el) => { try { return getComputedStyle(el).display !== 'inline'; } catch { return true } };
+
+  /* The two parents Width cannot be built on, refused before the click rather than
+     after it. Everything else is caught by measuring the result — see widthTo(). */
+  function whyNoWidth(el) {
+    if (!el) return 'Nothing is selected';
+    try {
+      if (getComputedStyle(el).display === 'inline') return 'This block is inline — width does not apply to it';
+      const p = el.parentElement;
+      if (!p) return 'This block has no container to measure against';
+      if (p.getBoundingClientRect().width < 1) return 'The box around this block has no width of its own to work from';
+    } catch { /* measuring failed: let the measured rollback be the guard */ }
+    return '';
+  }
+
   const sizeOf = (el) => {
     const s = el.querySelector('span.se-fs');
     const n = s ? parseFloat(s.style.fontSize) : 100;
@@ -929,6 +1000,11 @@
         <button data-sp="t-" title="Less room above">&minus;</button><i data-v="t">0</i><button data-sp="t+" title="More room above">+</button>
         <b>Air &darr;</b>
         <button data-sp="b-" title="Less room below">&minus;</button><i data-v="b">0</i><button data-sp="b+" title="More room below">+</button>
+        <b>Width</b>
+        <button data-w="-" title="Narrower">&#8677;&#8676;</button><i data-v="w">100%</i><button data-w="+" title="Wider — and past the box it sits in">&#8676;&#8677;</button>
+        <b>Align</b>
+        <button data-al="left" title="Left">&#8612;</button><button data-al="center" title="Centre">&#8596;</button><button data-al="right" title="Right">&#8614;</button><button data-al="justify" title="Justify — spread to both edges">&#8801;</button>
+        <button data-alx title="Back to the page's own alignment">&times;</button>
         <b>Font</b>
         <select data-ff title="The site's own fonts">${fontOpts()}</select>
         <b>Colour</b>
@@ -988,13 +1064,76 @@
     const key = cur.dataset.txt;
     const row = layout[key] || (layout[key] = {});
     Object.assign(row, patch);
-    for (const k of ['t', 'b', 'c', 'f']) if (!row[k]) delete row[k];
+    for (const k of ['t', 'b', 'c', 'f', 'w', 'a']) if (!row[k]) delete row[k];
     if (!Object.keys(row).length) delete layout[key];
     renderLook(layout);
     layoutDirty = true;
     markDirty();
     syncFmt();
   }
+  /** The width the formula promises for this step, in px, from the SAME basis the
+   *  CSS uses: the container's CONTENT box. width:% and margin:% both resolve
+   *  against it, never against its border box — a padded container is why 60% of an
+   *  827px-wide parent measured 468 on the home page and not the 496 that the
+   *  border box would give. Comparing against the wrong basis here would roll back
+   *  every legitimate step on every padded container on the site. */
+  function widthWant(el, step) {
+    const cap = innerWidth * 0.96;
+    if (step === 'full') return cap;
+    const p = el.parentElement, cs = getComputedStyle(p);
+    const content = p.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    return Math.min((content * step) / 100, cap);
+  }
+
+  /** Applies a width step, then checks the page did what the formula promised, and
+   *  puts it back when it did not. The two parents this catches are in the note
+   *  beside W_STEPS; both of them lose the block off the side of the screen, where
+   *  it makes no scrollbar and a visitor simply never sees it. */
+  function widthTo(el, next) {
+    const before = (layout[el.dataset.txt] || {}).w || '';
+    putLook({ w: next === 100 ? '' : next });
+    if (next === 100) { showGuides(el); return; }
+    const r = el.getBoundingClientRect();
+    const off = r.left < -0.5 || r.right > innerWidth + 0.5;
+    const wrong = Math.abs(r.width - widthWant(el, next)) > 3;
+    if (off || wrong) {
+      putLook({ w: before });
+      toast(off
+        ? 'That width puts the block off the edge of the screen — the box it sits in is not centred on the page'
+        : 'The box around this block resizes with it, so a width past its edge cannot hold');
+      return;
+    }
+    showGuides(el);
+  }
+
+  /* ── the guides, asked for on 2027-01-02 ─────────────────────────────────────
+     The middle, the box's own edges, and the thirds. Drawn over the page while a
+     width or an alignment is being set, and gone again by themselves: nothing here
+     is stored, nothing is in the saved HTML, and a visitor never loads any of it.
+
+     What "snapping" means when the steps are a fixed list rather than a drag: the
+     list already holds the places worth landing on, so the guide's job is to tell
+     you when the block has landed on one. A line the block's edge or middle meets
+     within 2px lights up. */
+  let guideT = null;
+  function showGuides(el) {
+    if (!el || !saveBar) return;
+    let g = document.querySelector('.se-guides');
+    if (!g) { g = document.createElement('div'); g.className = 'se-guides'; document.body.appendChild(g); }
+    const r = el.getBoundingClientRect();
+    const p = el.parentElement ? el.parentElement.getBoundingClientRect() : r;
+    const near = (x) => Math.abs(r.left - x) < 2 || Math.abs(r.right - x) < 2
+      || Math.abs((r.left + r.right) / 2 - x) < 2;
+    const line = (x, k) => `<i class="se-g ${k}${near(x) ? ' on' : ''}" style="left:${(x / innerWidth) * 100}%"></i>`;
+    g.innerHTML = line(innerWidth / 2, 'mid') + line(p.left, 'box') + line(p.right, 'box')
+      + line(innerWidth / 3, 'third') + line((innerWidth * 2) / 3, 'third')
+      + `<i class="se-gbox" style="left:${(r.left / innerWidth) * 100}%;width:${(r.width / innerWidth) * 100}%;`
+      + `top:${r.top}px;height:${r.height}px"></i>`;
+    g.classList.add('show');
+    clearTimeout(guideT);
+    guideT = setTimeout(() => g.classList.remove('show'), 1600);
+  }
+
   const putColor = (v) => { if (colorCss(v) && canColor(cur)) putLook({ c: tokenOf(v) ? v : cStep(v) }); };
   function onFont(e) {
     const f = fontOf(e.target.value);
@@ -1015,6 +1154,20 @@
       const side = b.dataset.sp[0];
       const row = layout[cur.dataset.txt] || {};
       putLook({ [side]: stepped(SP_STEPS, spStep(row[side]) || 0, b.dataset.sp[1] === '+' ? 1 : -1) });
+    } else if (b.dataset.w) {
+      const why = whyNoWidth(cur);
+      if (why) { toast(why); return; }
+      const row = layout[cur.dataset.txt] || {};
+      widthTo(cur, stepped(W_STEPS, wStep(row.w) || 100, b.dataset.w === '+' ? 1 : -1));
+    } else if (b.dataset.al) {
+      /* Clicking the alignment a block already has takes it off again, so the
+         four buttons are a group you can leave as well as enter. */
+      const row = layout[cur.dataset.txt] || {};
+      putLook({ a: aStep(row.a) === b.dataset.al ? '' : b.dataset.al });
+      showGuides(cur);
+    } else if (b.hasAttribute('data-alx')) {
+      putLook({ a: '' });
+      showGuides(cur);
     } else if (b.dataset.sw) {
       putColor(b.dataset.sw);
     } else if (b.hasAttribute('data-fcx')) {
@@ -1067,6 +1220,22 @@
       btn.title = air ? btn.title.replace(/ — .*$/, '') : 'This block is inline — vertical padding adds no space';
     });
     if (!air) { fmt.querySelector('[data-v="t"]').textContent = '–'; fmt.querySelector('[data-v="b"]').textContent = '–'; }
+    /* Width: the value, and the reason when it is refused — the same shape Air
+       uses, so a greyed control always says what is wrong with this block. */
+    const why = whyNoWidth(cur);
+    const w = wStep(row.w);
+    fmt.querySelector('[data-v="w"]').textContent = why ? '–' : (w === 'full' ? 'full' : (w || 100) + '%');
+    fmt.querySelectorAll('[data-w]').forEach((btn) => {
+      btn.disabled = !!why;
+      btn.title = why || btn.title.replace(/ — the box .*$/, '');
+    });
+    /* Align: the four are a group, and the one in force is held down. */
+    const a = aStep(row.a);
+    fmt.querySelectorAll('[data-al]').forEach((btn) => {
+      btn.classList.toggle('on', btn.dataset.al === a);
+      btn.setAttribute('aria-pressed', String(btn.dataset.al === a));
+    });
+    fmt.querySelector('[data-alx]').disabled = !a;
     fmt.querySelector('[data-ff]').value = fontOf(row.f) ? row.f : '';
     const ok = canColor(cur);
     const fc = fmt.querySelector('[data-fc]');
@@ -1578,6 +1747,20 @@
     .se-savebar .se-fmt button.se-sw{width:17px;height:17px;padding:0;border-radius:5px;
       border:1px solid rgba(0,0,0,.45);box-shadow:0 0 0 1px rgba(235,225,210,.25)}
     .se-savebar .se-fmt button.se-sw.on{box-shadow:0 0 0 2px #e0b48b}
+    .se-savebar .se-fmt button[data-al].on{background:#e0b48b;color:#161617;border-color:#e0b48b}
+    /* The guides: over everything, through to nothing. Admin-only, like the rest
+       of this stylesheet — it is injected when the editor opens and a visitor
+       never loads it, so these rules cannot reach a reader's page. */
+    .se-guides{position:fixed;inset:0;z-index:2147483000;pointer-events:none;
+      opacity:0;transition:opacity .14s ease}
+    .se-guides.show{opacity:1}
+    .se-guides .se-g{position:absolute;top:0;bottom:0;width:1px;margin-left:-.5px;
+      background:rgba(235,225,210,.2)}
+    .se-guides .se-g.mid{background:rgba(224,180,139,.45)}
+    .se-guides .se-g.third{background:rgba(235,225,210,.12)}
+    .se-guides .se-g.on{background:#e0b48b;box-shadow:0 0 0 1px rgba(224,180,139,.3)}
+    .se-guides .se-gbox{position:absolute;border:1px dashed rgba(224,180,139,.7);border-radius:2px}
+    @media (prefers-reduced-motion:reduce){.se-guides{transition:none}}
     .se-fmt input[type="color"]{width:28px;height:24px;padding:0;cursor:pointer;background:none;
       border:1px solid rgba(235,225,210,.25);border-radius:7px}
     .se-fmt input[type="color"].on{border-color:#e0b48b}
