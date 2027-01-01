@@ -4409,24 +4409,32 @@
 
   /* The App Store (2026-11-17, Ori: an iPhone purchase through Apple was nowhere here). Apple's server notifications
      (worker audioctor-appstore.js): one row per subscription, Production apart from Sandbox (TestFlight and Xcode
-     purchases cost nothing and are kept out of the figures, as Creem's tests are). Apple gives no name or email. */
+     purchases cost nothing and are kept out of the figures, as Creem's tests are). Apple gives no name or email.
+     2027-01-02 (Ori): a free week was counted as "Paying through Apple"; the worker now says what each one is (`state`). */
   function appStorePanel(a) {
     if (!a) return '';
     const plan = (p) => /year/.test(p || '') ? 'Yearly' : /month/.test(p || '') ? 'Monthly' : esc(p || '');
-    const price = (s) => s.price != null ? `${(s.price / 1000).toFixed(2)} ${esc(s.currency || '')}` : '';
+    const money = (n, c) => `${(n / 1000).toFixed(2)} ${esc(c || '')}`;
+    const STATE = { paying: 'paying', week: 'free week', given: 'given free', retry: 'charge failed, Apple retries', unknown: 'active' };
+    const state = (s) => STATE[s.state] || (s.status === 'revoked' ? 'refunded' : esc(s.status || ''));
+    // what happens when this period ends: a charge, an end, or what already happened
+    const next = (s) => s.state === 'ended' ? `ended ${when(s.expires_date)}` : s.state === 'retry' ? '' : s.auto_renew === 0 ? `ends ${when(s.expires_date)}`
+      : `${s.next ? money(s.next.price, s.next.currency) : 'renews'} on ${when(s.expires_date)}`;
     const rows = (list) => table(list, [
       { label: 'Plan', get: (s) => `<b>${plan(s.product_id)}</b>` },
-      { label: 'Status', get: (s) => `<span class="pill${s.status === 'active' ? ' good' : ''}">${esc(s.status || '')}${s.auto_renew === 0 ? ' · renewal off' : ''}</span>` },
+      { label: 'Status', get: (s) => `<span class="pill${s.state === 'paying' ? ' good' : ''}" style="white-space:nowrap">${state(s)}${s.auto_renew === 0 && s.state !== 'ended' ? ' · renewal off' : ''}</span>` },
       { label: 'Country', get: (s) => esc(s.storefront || '') },
-      { label: 'Price', num: true, get: price },
+      { label: 'Paid now', num: true, get: (s) => s.price != null ? money(s.price, s.currency) : '' },
       { label: 'Since', get: (s) => when(s.first_purchase) },
-      { label: 'Paid to', get: (s) => when(s.expires_date) },
+      { label: 'Next', get: next },
       { label: 'Last word', get: (s) => esc([s.last_type, s.last_subtype].filter(Boolean).join(' · ').toLowerCase()) },
     ]);
     const live = (a.subs || []).filter((s) => s.environment === 'Production'), sand = (a.subs || []).filter((s) => s.environment !== 'Production');
+    const l = a.live || {}, card = (n, t) => `<div class="db-card"><b class="grad-text">${n}</b><span>${t}</span></div>`;
     return `<div class="db-panel" style="margin-top:14px"><h2>App Store <span class="pill">iPhone · Mac App Store</span></h2>
-      <div class="db-cards"><div class="db-card"><b class="grad-text">${(a.live || {}).active || 0}</b><span>Paying through Apple</span></div>
-        <div class="db-card"><b class="grad-text">${(a.live || {}).total || 0}</b><span>Ever subscribed (Apple)</span></div>
+      <div class="db-cards">${card(l.paying || 0, 'Paying through Apple')}${card(l.week || 0, 'In the free week')}
+        ${card(l.weekOver ? `${l.weekPaid} of ${l.weekOver}` : '–', 'Paid after the free week')}${card(l.given || 0, 'Given free')}
+        ${card(l.total || 0, 'Ever subscribed (Apple)')}
         <div class="db-card"><b class="grad-text">${a.sandbox || 0}</b><span>Sandbox / TestFlight</span></div></div>
       ${live.length ? rows(live) : `<p class="db-empty">No App Store subscription yet${a.lastEvent ? '' : ' (and no word from Apple: is the notification URL set in App Store Connect?)'}.</p>`}
       ${sand.length ? `<h3 style="margin:16px 0 6px">Sandbox <span class="pill">${sand.length}</span></h3>${rows(sand)}` : ''}</div>`;

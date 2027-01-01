@@ -120,13 +120,49 @@ export async function appstoreNotification(req, env) {
   return json({ ok: true });
 }
 
+/**
+ * What each subscription is worth now (2027-01-02, Ori: a free week is not a payment). Apple calls all of these "active", so
+ * the price and the offer of its last transaction tell them apart:
+ *   paying   this period was paid for
+ *   week     the free week (an introductory offer, price 0): nothing paid yet
+ *   given    free by a code or another offer, price 0
+ *   retry    a charge failed and Apple is trying the card again (grace or billing retry)
+ *   ended    expired, or refunded (status 'revoked')
+ *   unknown  active, and Apple's word carried no price
+ * `next`: what Apple will charge when this period ends, as its renewal info says; null when renewal is off or not told.
+ * `tried`: it began with the free week; `paid`: some period of it was paid for, and not refunded.
+ * events: newest first, {id, offer, price, rp, rc}.
+ */
+export function appstoreStates(subs, events) {
+  const by = new Map();
+  for (const e of events) { const k = String(e.id); if (!by.has(k)) by.set(k, []); by.get(k).push(e); }
+  return subs.map((s) => {
+    const own = by.get(String(s.original_transaction_id)) || [], last = own.find((e) => e.offer != null || e.price != null) || {};
+    const on = s.status === 'active';
+    const state = s.status === 'grace' || s.status === 'billing_retry' ? 'retry' : !on ? 'ended'
+      : s.price == null ? 'unknown' : s.price > 0 ? 'paying' : last.offer === 1 ? 'week' : 'given';
+    const r = on && s.auto_renew !== 0 ? own.find((e) => e.rp != null) : null;
+    return { ...s, state, next: r ? { price: r.rp, currency: r.rc || s.currency } : null,
+             tried: own.some((e) => e.offer === 1 && !e.price), paid: s.status !== 'revoked' && (s.price > 0 || own.some((e) => e.price > 0)) };
+  });
+}
+
 /** The dashboard's App Store rows: the subscriptions now, and the latest notifications. */
 export async function appstoreAdmin(env) {
   const all = async (sql) => ((await env.DB.prepare(sql).all().catch(() => ({ results: [] }))).results) || [];
-  const subs = await all('SELECT * FROM appstore_subs ORDER BY COALESCE(purchase_date, updated_at) DESC LIMIT 200');
+  const rows = await all('SELECT * FROM appstore_subs ORDER BY COALESCE(purchase_date, updated_at) DESC LIMIT 200');
   const events = await all(`SELECT uuid, received_at, type, subtype, environment, product_id, original_transaction_id
                               FROM appstore_events ORDER BY received_at DESC LIMIT 50`);
-  const live = subs.filter((s) => s.environment === 'Production');
-  return { subs, events, live: { active: live.filter((s) => s.status === 'active' || s.status === 'grace').length, total: live.length },
+  // the offer and the coming price are only in the notifications, as they came
+  const offers = await all(`SELECT original_transaction_id AS id, json_extract(payload, '$.tx.offerType') AS offer, json_extract(payload, '$.tx.price') AS price,
+                                   json_extract(payload, '$.renew.renewalPrice') AS rp, json_extract(payload, '$.renew.currency') AS rc
+                              FROM appstore_events WHERE original_transaction_id IS NOT NULL AND json_valid(payload)
+                             ORDER BY COALESCE(signed_date, received_at) DESC, received_at DESC LIMIT 2000`);
+  const subs = appstoreStates(rows, offers);
+  const live = subs.filter((s) => s.environment === 'Production'), count = (f) => live.filter(f).length;
+  const over = live.filter((s) => s.tried && s.state !== 'week');                 // the free week is behind them
+  return { subs, events,
+           live: { paying: count((s) => s.state === 'paying'), week: count((s) => s.state === 'week'), given: count((s) => s.state === 'given'),
+                   weekOver: over.length, weekPaid: over.filter((s) => s.paid).length, total: live.length },
            sandbox: subs.length - live.length, lastEvent: events[0] ? events[0].received_at : null };
 }
