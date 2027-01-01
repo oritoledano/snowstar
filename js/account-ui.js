@@ -77,8 +77,8 @@
       news: 'Send me news about StreamDAW updates and new Snowstar apps',
     },
     audioctor: {
-      top: ['Download Audioctor for Mac, Windows or Android', 'Your first 3 clips free, up to 6 minutes each',
-            'Then 30-second clips, 3 a day, free', 'Your plan and your devices in one place'],
+      top: ['Download Audioctor for Mac', 'Every tool, no watermark',
+            'A minute of export a day, free', 'Your plan and your devices in one place'],
       bot: ['Any length, no daily limit', 'On two devices, Mac or iPhone', 'Cancel any time'],
       price: '<b>$119</b> a year or <b>$19</b> a month',
       news: 'Send me news about Audioctor updates and new Snowstar apps',

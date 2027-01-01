@@ -33,7 +33,7 @@
   let built = false, raf = 0, k = 1, y0 = 0, y1 = 0, side = 0, drop = 0, shrink = .3, narrow = false, top = 64, apart = false, vfc = 0;
   const pieces = [];
 
-  fetch('../media/audioctor/lab/layers.json?v=3').then((r) => (r.ok ? r.json() : null)).then((L) => { if (L && L.tubes && L.deck) build(L); }).catch(() => {});
+  fetch('../media/audioctor/lab/layers.json?v=4').then((r) => (r.ok ? r.json() : null)).then((L) => { if (L && L.tubes && L.deck) build(L); }).catch(() => {});
 
   const place = (el, b) => { el.style.left = b[0] + 'px'; el.style.top = b[1] + 'px'; el.style.width = b[2] + 'px'; el.style.height = b[3] + 'px'; };
   function piece(name, b, z) {
@@ -61,7 +61,7 @@
     const sc = L.scope, dk = L.deck, glass = L.tubes.map((t) => t.glass).filter(Boolean);
     const x0 = dk[0], x1 = dk[0] + dk[2];
     const benchTop = Math.round(sc[1] + sc[3] + 2), benchBot = Math.round(Math.max(...glass.map((b) => b[1] + b[3])) + 2);
-    const split = L.mods && L.mods[3] ? Math.round(L.mods[3][0] - 1) : Math.round(x0 + dk[2] * .67);
+    const m = L.mods || [], split = m.length > 3 ? Math.round(m[m.length - 2][0] - 1) : Math.round(x0 + dk[2] * .67);
     piece('rail', L.rail, 20);
     piece('cure', [x0, dk[1], split - x0, dk[3]], 60);
     piece('export', [split, dk[1], x1 - split, dk[3]], 60);
